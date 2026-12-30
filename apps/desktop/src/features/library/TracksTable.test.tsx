@@ -16,6 +16,8 @@ const base: TrackRecord = {
   codec: "pcm_s16le",
   availability: "available",
   createdAtMs: 0,
+  analysisState: "ready",
+  analysisError: null,
 };
 
 function renderTable(tracks: TrackRecord[]) {
@@ -44,5 +46,16 @@ describe("TracksTable", () => {
     renderTable([base, { ...base, id: "b", title: "Gone", availability: "missing" }]);
     expect(screen.getByText("File missing")).toBeInTheDocument();
     expect(screen.queryByText("Available")).not.toBeInTheDocument();
+  });
+
+  it("says where analysis stands, but a missing file comes first", () => {
+    renderTable([
+      { ...base, analysisState: "queued" },
+      { ...base, id: "b", analysisState: "failed", analysisError: "bad data" },
+      { ...base, id: "c", analysisState: "failed", availability: "missing" },
+    ]);
+    expect(screen.getByText("Queued")).toBeInTheDocument();
+    expect(screen.getAllByText("Analysis failed")).toHaveLength(1);
+    expect(screen.getByText("File missing")).toBeInTheDocument();
   });
 });

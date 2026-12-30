@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { TagValue } from "../../components/TagValue";
 import type { TrackRecord } from "../../ipc/types";
-import { AVAILABILITY_LABEL } from "../../lib/availability";
+import { ANALYSIS_LABEL, AVAILABILITY_LABEL } from "../../lib/availability";
 import { formatCodec, formatDuration } from "../../lib/format";
 import { PlayButton } from "../playback/PlayButton";
 
@@ -40,11 +40,11 @@ export function TracksTable({ tracks }: { tracks: TrackRecord[] }) {
         </thead>
         <tbody>
           {tracks.map((t) => {
-            const status = AVAILABILITY_LABEL[t.availability];
+            const unavailable = AVAILABILITY_LABEL[t.availability];
             return (
               <tr key={t.id} data-availability={t.availability}>
                 <td className="sm-col-play">
-                  <PlayButton trackId={t.id} title={t.title} variant="icon" unavailable={status} />
+                  <PlayButton trackId={t.id} title={t.title} variant="icon" unavailable={unavailable} />
                 </td>
                 <td>
                   <Link to={`/tracks/${t.id}`} className="sm-track-link">
@@ -59,7 +59,9 @@ export function TracksTable({ tracks }: { tracks: TrackRecord[] }) {
                 </td>
                 <td className="sm-col-num sm-data">{formatDuration(t.durationMs)}</td>
                 <td className="sm-col-codec sm-data">{formatCodec(t.codec)}</td>
-                <td className="sm-col-status">{status}</td>
+                <td className="sm-col-status">
+                  {unavailable ?? ANALYSIS_LABEL[t.analysisState]}
+                </td>
               </tr>
             );
           })}

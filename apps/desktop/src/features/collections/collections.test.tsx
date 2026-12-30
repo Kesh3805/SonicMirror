@@ -36,6 +36,8 @@ const track = (id: string, title: string): TrackRecord => ({
   codec: null,
   availability: "available",
   createdAtMs: 0,
+  analysisState: "ready",
+  analysisError: null,
 });
 
 const summary = (over: Partial<CollectionSummary> = {}): CollectionSummary => ({

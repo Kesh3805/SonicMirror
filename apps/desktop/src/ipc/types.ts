@@ -26,6 +26,9 @@ export interface TrackRecord {
   codec: string | null;
   availability: "available" | "missing" | "inaccessible" | "unsupported" | "corrupt";
   createdAtMs: number;
+  analysisState: "none" | "queued" | "running" | "failed" | "cancelled" | "ready";
+  /** Why the last analysis failed. */
+  analysisError: string | null;
 }
 
 export interface StoredAnalysis {
