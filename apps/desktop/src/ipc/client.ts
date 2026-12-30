@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type {
   AppInfo,
   ApplicationError,
@@ -7,6 +8,9 @@ import type {
   CollectionSummary,
   ImportOutcome,
   MembershipChange,
+  Passage,
+  PlaybackControl,
+  PlaybackState,
   SpectrogramView,
   StoredAnalysis,
   TrackComparison,
@@ -81,4 +85,15 @@ export const ipc = {
     call<TrackComparison>("comparison_get", { leftTrackId, rightTrackId }),
   getNeighbours: (trackId: string, k: number) =>
     call<AtlasNeighbour[]>("atlas_get_neighbors", { trackId, k }),
+  loadPlayback: (
+    trackId: string,
+    options: { positionMs?: number; passage?: Passage; looping?: boolean } = {},
+  ) => call<null>("playback_load", { trackId, ...options }),
+  controlPlayback: (control: PlaybackControl) => call<null>("playback_control", { control }),
+  getPlaybackState: () => call<PlaybackState>("playback_get_state"),
 };
+
+/** Follow native playback state until the returned function is called. */
+export function onPlaybackState(handler: (state: PlaybackState) => void): Promise<() => void> {
+  return listen<PlaybackState>("playback:state", (event) => handler(event.payload));
+}
