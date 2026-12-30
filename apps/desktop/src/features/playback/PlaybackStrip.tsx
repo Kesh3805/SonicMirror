@@ -18,7 +18,7 @@ function useSpaceToggle(enabled: boolean) {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== "Space" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
       if (e.target instanceof Element && e.target.closest(USES_SPACE)) return;
-      if (document.querySelector("dialog[open]")) return;
+      if (document.querySelector("[aria-modal=true]")) return;
       e.preventDefault();
       player.toggle();
     };
