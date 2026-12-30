@@ -304,3 +304,27 @@ fn activity_is_reported_and_ends_with_the_final_state() {
 fn workers_leave_room_for_the_interface_and_playback() {
     assert_eq!([1, 2, 4, 6, 32].map(worker_count), [1, 1, 2, 4, 4]);
 }
+
+#[test]
+fn a_renamed_folder_keeps_its_tracks() {
+    let fx = Fixture::new("move");
+    fx.tone("old/a.wav", 440.0, 1.0);
+    fx.tone("old/b.wav", 330.0, 1.0);
+    let ingest = fx.start();
+    rescan(&ingest, &fx);
+    idle(&ingest);
+    let ids = || {
+        let mut all: Vec<_> = ingest.inner.library.tracks().unwrap();
+        all.sort_by(|a, b| a.title.cmp(&b.title));
+        all.into_iter()
+            .map(|t| (t.id, t.availability, t.analysis_state))
+            .collect::<Vec<_>>()
+    };
+    let before = ids();
+    fs::rename(fx.music().join("old"), fx.music().join("new")).unwrap();
+    rescan(&ingest, &fx);
+    idle(&ingest);
+    assert_eq!(ids(), before);
+    let path = ingest.inner.library.track(&before[0].0).unwrap().path;
+    assert!(path.ends_with("new/a.wav"), "{}", path.display());
+}

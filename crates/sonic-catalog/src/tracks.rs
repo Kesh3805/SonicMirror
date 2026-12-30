@@ -15,6 +15,9 @@ pub struct TrackRecord {
     pub title: String,
     pub artist: Option<String>,
     pub album: Option<String>,
+    pub album_artist: Option<String>,
+    pub disc_number: Option<u32>,
+    pub track_number: Option<u32>,
     pub genre: Option<String>,
     pub release_year: Option<u32>,
     pub duration_ms: Option<u64>,
@@ -35,7 +38,8 @@ pub struct TrackRecord {
 
 pub(crate) const TRACK_COLUMNS: &str = "id, title, artist_display, album_display, genre, release_year, \
      duration_ms, sample_rate_hz, channel_count, codec, availability, path_display, \
-     content_hash, created_at_ms, analysis_state, analysis_error";
+     content_hash, created_at_ms, analysis_state, analysis_error, \
+     album_artist, disc_number, track_number";
 
 pub(crate) fn track_from_row(row: &Row<'_>) -> rusqlite::Result<TrackRecord> {
     Ok(TrackRecord {
@@ -57,6 +61,9 @@ pub(crate) fn track_from_row(row: &Row<'_>) -> rusqlite::Result<TrackRecord> {
         created_at_ms: row.get(13)?,
         analysis_state: row.get(14)?,
         analysis_error: row.get(15)?,
+        album_artist: row.get(16)?,
+        disc_number: row.get(17)?,
+        track_number: row.get(18)?,
     })
 }
 
@@ -83,6 +90,22 @@ impl Catalog {
             )
             .optional()?
             .ok_or(CatalogError::NotFound)
+    }
+
+    /// The track at `path`, if one is catalogued.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a database error.
+    pub fn track_id_at(&self, path: &Path) -> Result<Option<String>> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT id FROM tracks WHERE path_key = ?1",
+                [path_key(path)],
+                |r| r.get(0),
+            )
+            .optional()?)
     }
 
     /// All tracks ordered by title, then id for a stable tie-break.

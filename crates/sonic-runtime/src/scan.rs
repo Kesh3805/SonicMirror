@@ -68,6 +68,9 @@ pub struct ScanReport {
     pub added: u64,
     pub updated: u64,
     pub unchanged: u64,
+    /// Files found again under a new path. Those not measured yet when the scan
+    /// ends are recognised later and not counted here.
+    pub moved: u64,
     /// Files known from before that are no longer there.
     pub missing: u64,
     pub skipped: u64,
@@ -167,6 +170,7 @@ impl<'a> Recorder<'a> {
                 added: 0,
                 updated: 0,
                 unchanged: 0,
+                moved: 0,
                 missing: 0,
                 skipped: 0,
                 skipped_files: Vec::new(),
@@ -309,7 +313,7 @@ pub(crate) fn scan_folder(
             }
         }
     }
-    rec.report.missing = missing.len() as u64;
-    library.catalog().finish_scan(&source.id, &missing)?;
+    rec.report.moved = library.catalog().finish_scan(&source.id, &missing)?;
+    rec.report.missing = missing.len() as u64 - rec.report.moved;
     Ok(rec.report)
 }

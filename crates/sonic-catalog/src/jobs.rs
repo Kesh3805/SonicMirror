@@ -8,6 +8,7 @@ use serde::Serialize;
 use sonic_core::domain::ContentDigest;
 
 use crate::analysis::{attach, save_run};
+use crate::moves::follow;
 use crate::{Catalog, CatalogError, NewAnalysis, Result, now_ms};
 
 /// Attempts at a job before a transient failure is final.
@@ -182,6 +183,9 @@ impl Catalog {
     /// file changed after the job was claimed, nothing is attached and the job
     /// goes back in the queue; returns whether the result was kept.
     ///
+    /// The digest may show that the file is a missing track at a new path. That
+    /// track then takes over the path, and the job's track id ceases to exist.
+    ///
     /// # Errors
     ///
     /// Fails on a database error; nothing is committed in that case.
@@ -229,6 +233,7 @@ impl Catalog {
             "DELETE FROM analysis_jobs WHERE track_id = ?1",
             [&job.track_id],
         )?;
+        follow(&tx, &job.track_id, now)?;
         tx.commit()?;
         Ok(true)
     }

@@ -9,7 +9,7 @@ use std::io::{Read, Seek};
 use lofty::config::ParseOptions;
 use lofty::file::TaggedFileExt;
 use lofty::probe::Probe;
-use lofty::tag::{Accessor, Tag};
+use lofty::tag::{Accessor, ItemKey, Tag};
 
 /// Upper bound on any single metadata string, in characters.
 const MAX_TEXT_CHARS: usize = 512;
@@ -19,6 +19,9 @@ pub struct TrackMetadata {
     pub title: Option<String>,
     pub artist: Option<String>,
     pub album: Option<String>,
+    pub album_artist: Option<String>,
+    pub disc_number: Option<u32>,
+    pub track_number: Option<u32>,
     pub genre: Option<String>,
     pub year: Option<u32>,
 }
@@ -47,12 +50,20 @@ fn from_tag(tag: &Tag) -> TrackMetadata {
         title: tag.title().and_then(|s| sanitize(&s)),
         artist: tag.artist().and_then(|s| sanitize(&s)),
         album: tag.album().and_then(|s| sanitize(&s)),
+        album_artist: tag.get_string(ItemKey::AlbumArtist).and_then(sanitize),
+        disc_number: tag.disk().filter(|n| in_order(*n)),
+        track_number: tag.track().filter(|n| in_order(*n)),
         genre: tag.genre().and_then(|s| sanitize(&s)),
         year: tag
             .date()
             .map(|d| u32::from(d.year))
             .filter(|y| (1000..=9999).contains(y)),
     }
+}
+
+/// Tags use 0 for "none", and anything huge is garbage.
+fn in_order(n: u32) -> bool {
+    (1..=9999).contains(&n)
 }
 
 /// Remove control characters, collapse surrounding whitespace and bound the

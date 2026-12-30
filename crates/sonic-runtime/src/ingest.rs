@@ -373,6 +373,7 @@ impl Inner {
                     added: 0,
                     updated: 0,
                     unchanged: 0,
+                    moved: 0,
                     missing: 0,
                     skipped: 0,
                     skipped_files: Vec::new(),

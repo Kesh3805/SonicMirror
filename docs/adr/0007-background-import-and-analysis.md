@@ -48,6 +48,9 @@ track, so memory does not grow with the library.
 - A track may have no content hash or measurements for a while. Views must say so.
 - Two identical files measured at the same moment may both be analyzed; one result is kept.
 - A moved file appears as a new track, and the old one as missing. Its analysis is reused.
+  *(Changed with schema 5: once the digest shows that a new file is a missing track, that track
+  takes over the path and keeps its collections. A file catalogued while the other was still
+  in place counts as a copy, not a move.)*
 - Two running copies of the app would share one queue without coordinating.
 
 ## Revisit when

@@ -166,7 +166,8 @@ impl LibraryService {
             self.catalog().end_job(&id, outcome)?;
             return Err(e);
         }
-        Ok(id)
+        // The file may turn out to be a known track that was moved.
+        Ok(self.catalog().track_id_at(&path)?.unwrap_or(id))
     }
 
     /// Record one file as it is now and queue it if it needs measuring.
