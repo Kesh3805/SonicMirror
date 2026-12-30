@@ -31,6 +31,9 @@ const track = (id: string, title: string): TrackRecord => ({
   codec: null,
   availability: "available",
   createdAtMs: 0,
+  albumArtist: null,
+  discNumber: null,
+  trackNumber: null,
   analysisState: "ready",
   analysisError: null,
 });

@@ -13,6 +13,11 @@ All notable changes to this project are documented here. The format follows
   survives closing the app, and picks up where it stopped after a crash. Unreadable files are
   named, failed tracks say why and can be tried again, and importing the same folder again
   finds new, changed and deleted files. See ADR-007. Catalog schema version 4.
+- Moved and renamed files are recognized by their content once analyzed, and keep their
+  collections. Catalog schema version 5.
+- Albums and Artists views, grouped only from the tags in your files, with tracks in disc and
+  track order. Tracks without the tag are counted, not guessed at. Tracks imported by an
+  earlier build show album artist and order after their folder is imported again.
 - Native playback: play a track from the Library, Observatory, Atlas inspector or Compare.
   In the Observatory, click the waveform or spectrogram to play from that point, or drag
   across the waveform to loop a passage (Enter, `[` and `]` from the keyboard). The strip

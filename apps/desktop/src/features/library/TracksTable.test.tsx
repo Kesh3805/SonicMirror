@@ -16,6 +16,9 @@ const base: TrackRecord = {
   codec: "pcm_s16le",
   availability: "available",
   createdAtMs: 0,
+  albumArtist: null,
+  discNumber: null,
+  trackNumber: null,
   analysisState: "ready",
   analysisError: null,
 };

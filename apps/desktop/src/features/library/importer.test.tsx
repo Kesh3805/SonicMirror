@@ -20,6 +20,7 @@ const report: ScanReport = {
   added: 1204,
   updated: 0,
   unchanged: 3,
+  moved: 0,
   missing: 0,
   skipped: 0,
   skippedFiles: [],

@@ -113,3 +113,35 @@
     display: none;
   }
 }
+
+/* Albums and artists: the whole row opens the group, through the one link in it. */
+.sm-group-row {
+  position: relative;
+}
+
+.sm-group-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.sm-group-artist {
+  width: 32%;
+}
+
+.sm-table .sm-group-total {
+  width: 104px;
+  text-align: right;
+}
+
+.sm-group-title {
+  font-family: var(--sm-font-display);
+  font-size: var(--sm-type-section);
+  font-weight: var(--sm-weight-regular);
+  overflow-wrap: anywhere;
+}
+
+.sm-group-note {
+  font-size: var(--sm-type-label);
+  color: var(--sm-muted);
+}
