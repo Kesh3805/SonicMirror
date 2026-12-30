@@ -5,6 +5,7 @@ import { NameDialog } from "../collections/NameDialog";
 import { useCreateCollection } from "../collections/mutations";
 import type { AtlasPoint } from "../../ipc/types";
 import { formatCount } from "../../lib/format";
+import { NO_ARTIST } from "../../lib/tags";
 import { type Descriptor, domainOf } from "./colorBy";
 
 interface AtlasSelectionProps {
@@ -70,7 +71,7 @@ export function AtlasSelection({ points, descriptor: d, onFocus, onClose }: Atla
               onClick={() => onFocus(p.trackId)}
             >
               <span className="sm-atlas-neighbour-title">{p.title}</span>
-              <span className="sm-atlas-neighbour-meta">{p.artist ?? "Unknown artist"}</span>
+              <span className="sm-atlas-neighbour-meta">{p.artist ?? NO_ARTIST}</span>
             </button>
           </li>
         ))}

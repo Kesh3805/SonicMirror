@@ -10,6 +10,7 @@ import { useCallback, useMemo, useState } from "react";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { Skeleton } from "../../components/Skeleton";
+import { TagValue } from "../../components/TagValue";
 import { ipc } from "../../ipc/client";
 import type { AtlasPoint, AtlasSnapshot } from "../../ipc/types";
 import { formatCount, formatDate } from "../../lib/format";
@@ -504,7 +505,9 @@ function TrackList({
                     {p.title}
                   </button>
                 </td>
-                <td>{p.artist ?? "Unknown artist"}</td>
+                <td className="sm-atlas-artist">
+                  <TagValue value={p.artist} />
+                </td>
                 {d.key !== "uniform" && (
                   <td className="sm-data">{v === null ? "—" : d.format(v)}</td>
                 )}

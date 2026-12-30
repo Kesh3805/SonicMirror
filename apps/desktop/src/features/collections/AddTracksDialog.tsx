@@ -5,6 +5,7 @@ import { ErrorNotice } from "../../components/ErrorNotice";
 import { SkeletonRows } from "../../components/Skeleton";
 import { ipc } from "../../ipc/client";
 import { formatCount } from "../../lib/format";
+import { NO_ARTIST } from "../../lib/tags";
 
 interface AddTracksDialogProps {
   collectionName: string;
@@ -74,7 +75,7 @@ export function AddTracksDialog({
                 <span className="sm-collection-pick-text">
                   <span>{t.title}</span>
                   <span className="sm-collection-note">
-                    {member ? "Already in this collection" : (t.artist ?? "Unknown artist")}
+                    {member ? "Already in this collection" : (t.artist ?? NO_ARTIST)}
                   </span>
                 </span>
               </label>
