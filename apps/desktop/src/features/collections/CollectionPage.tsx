@@ -5,6 +5,7 @@ import { Dialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { SkeletonRows } from "../../components/Skeleton";
+import { TagValue } from "../../components/TagValue";
 import { ipc, isApplicationError } from "../../ipc/client";
 import type { CollectionSummary, TrackRecord } from "../../ipc/types";
 import { formatCount, formatDuration } from "../../lib/format";
@@ -17,6 +18,7 @@ import {
   useRenameCollection,
 } from "./mutations";
 import { collectionKeys } from "./names";
+import "../library/library.css";
 import "./collections.css";
 
 type Open = "rename" | "delete" | "add" | null;
@@ -57,7 +59,7 @@ export function CollectionPage() {
   if (summary.isPending) {
     return (
       <div className="sm-page" aria-busy="true">
-        <SkeletonRows rows={6} rowHeight={40} />
+        <SkeletonRows rows={6} rowHeight={32} />
       </div>
     );
   }
@@ -138,53 +140,61 @@ function Detail({
       {tracks.isError ? (
         <ErrorNotice error={tracks.error} onRetry={() => void tracks.refetch()} />
       ) : tracks.isPending ? (
-        <SkeletonRows rows={6} rowHeight={40} />
+        <SkeletonRows rows={6} rowHeight={32} />
       ) : tracks.data.length === 0 ? (
         <EmptyState title="This collection is empty." action={addTracks} size="section">
           Add tracks from your library. Nothing is copied or moved.
         </EmptyState>
       ) : (
-        <table className="sm-collection-table">
-          <thead>
-            <tr>
-              <th scope="col">Title</th>
-              <th scope="col">Artist</th>
-              <th scope="col" className="sm-collection-num">
-                Duration
-              </th>
-              <th scope="col">
-                <span className="sm-visually-hidden">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {tracks.data.map((t) => (
-              <tr key={t.id}>
-                <td>
-                  <Link to={`/tracks/${t.id}`}>{t.title}</Link>
-                </td>
-                <td>{t.artist ?? "Unknown artist"}</td>
-                <td className="sm-collection-num sm-data">{formatDuration(t.durationMs)}</td>
-                <td className="sm-collection-num">
-                  <button
-                    type="button"
-                    className="sm-text-button"
-                    aria-label={`Remove ${t.title} from ${collection.name}`}
-                    disabled={removeTracks.isPending}
-                    onClick={() =>
-                      removeTracks.mutate([t.id], {
-                        onSuccess: () =>
-                          setNotice(`Removed ${t.title} from this collection. The track is still in your library.`),
-                      })
-                    }
-                  >
-                    Remove
-                  </button>
-                </td>
+        <div className="sm-table-frame">
+          <table className="sm-table">
+            <thead>
+              <tr>
+                <th scope="col">Title</th>
+                <th scope="col" className="sm-collection-artist">
+                  Artist
+                </th>
+                <th scope="col" className="sm-col-num">
+                  Dur
+                </th>
+                <th scope="col" className="sm-collection-remove">
+                  <span className="sm-visually-hidden">Actions</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {tracks.data.map((t) => (
+                <tr key={t.id}>
+                  <td>
+                    <Link to={`/tracks/${t.id}`} className="sm-track-link">
+                      {t.title}
+                    </Link>
+                  </td>
+                  <td className="sm-muted sm-collection-artist">
+                    <TagValue value={t.artist} />
+                  </td>
+                  <td className="sm-col-num sm-data">{formatDuration(t.durationMs)}</td>
+                  <td className="sm-collection-remove">
+                    <button
+                      type="button"
+                      className="sm-text-button"
+                      aria-label={`Remove ${t.title} from ${collection.name}`}
+                      disabled={removeTracks.isPending}
+                      onClick={() =>
+                        removeTracks.mutate([t.id], {
+                          onSuccess: () =>
+                            setNotice(`Removed ${t.title} from this collection. The track is still in your library.`),
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {removeTracks.isError && <ErrorNotice error={removeTracks.error} />}
 
