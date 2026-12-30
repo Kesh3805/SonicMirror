@@ -331,7 +331,7 @@
 
 .sm-atlas-table td {
   padding: 0 var(--sm-space-3);
-  height: 40px;
+  height: var(--sm-row);
   border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
 }
 
@@ -340,12 +340,18 @@
   box-shadow: inset var(--sm-mark) 0 0 var(--sm-accent);
 }
 
+.sm-atlas-artist {
+  color: var(--sm-muted);
+}
+
 .sm-atlas-row-button {
+  min-height: var(--sm-target-min);
   border: 0;
   padding: 0;
   background: none;
   color: var(--sm-ink);
   font: inherit;
+  font-weight: var(--sm-weight-medium);
   text-align: left;
   cursor: pointer;
 }
