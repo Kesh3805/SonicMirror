@@ -3243,7 +3243,10 @@ version = "0.1.0"
 dependencies = [
  "assert_no_alloc",
  "rtrb",
+ "serde",
+ "serde_json",
  "sonic-core",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
