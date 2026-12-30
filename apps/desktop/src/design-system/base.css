@@ -11,6 +11,11 @@ body,
   margin: 0;
 }
 
+/* Scroll thumbs in the palette, at the 3:1 control-boundary step. */
+:root {
+  scrollbar-color: var(--sm-rule-strong) transparent;
+}
+
 body {
   background: var(--sm-paper);
   color: var(--sm-ink);
