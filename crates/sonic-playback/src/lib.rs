@@ -9,10 +9,16 @@
 //! The mixer runs in the audio callback and only touches the ring and atomics.
 //! Everything that can block happens on the actor thread.
 
+mod actor;
+mod control;
 mod feeder;
 mod mixer;
 mod ring;
+mod state;
 
+pub use actor::{Actor, Command, Output, Player};
+pub use control::Control;
 pub use feeder::{Feeder, Passage, deck};
 pub use mixer::Mixer;
 pub use ring::{BLOCK_FRAMES, Frame, Shared};
+pub use state::{ErrorInfo, PassageMs, PlaybackError, PlaybackState, Status, Track, TrackSummary};
