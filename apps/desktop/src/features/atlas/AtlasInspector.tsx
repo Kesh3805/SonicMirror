@@ -73,7 +73,7 @@ export function AtlasInspector({
         <Link className="sm-button sm-button-secondary" to={`/tracks/${point.trackId}`}>
           Open in Observatory
         </Link>
-        <Link className="sm-button sm-button-quiet" to={`/compare?a=${point.trackId}`}>
+        <Link className="sm-button sm-button-secondary" to={`/compare?a=${point.trackId}`}>
           Compare
         </Link>
       </div>

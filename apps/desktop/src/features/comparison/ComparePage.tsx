@@ -165,7 +165,7 @@ function SideHeader({
             {trackId ? "Replace track" : "Select track"}
           </button>
           {trackId && (
-            <Link className="sm-button sm-button-quiet" to={`/tracks/${trackId}`}>
+            <Link className="sm-button sm-button-secondary" to={`/tracks/${trackId}`}>
               Open in Observatory
             </Link>
           )}
