@@ -287,6 +287,8 @@ describe("AtlasPage", () => {
       name: "Pair",
       trackCount: 2,
       createdAtMs: 0,
+      analysisState: "ready",
+      analysisError: null,
       updatedAtMs: 0,
     });
     renderPage();

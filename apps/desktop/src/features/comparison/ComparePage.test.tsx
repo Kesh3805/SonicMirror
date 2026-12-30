@@ -31,6 +31,8 @@ const track = (id: string, title: string): TrackRecord => ({
   codec: null,
   availability: "available",
   createdAtMs: 0,
+  analysisState: "ready",
+  analysisError: null,
 });
 
 const row = (over: Partial<ComparisonMeasurement>): ComparisonMeasurement => ({

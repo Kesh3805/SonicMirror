@@ -8,3 +8,13 @@ export const AVAILABILITY_LABEL: Record<TrackRecord["availability"], string | nu
   unsupported: "Unsupported",
   corrupt: "Unreadable",
 };
+
+/** Where a track's measurements stand; a measured track needs no label. */
+export const ANALYSIS_LABEL: Record<TrackRecord["analysisState"], string | null> = {
+  none: null,
+  queued: "Queued",
+  running: "Analyzing",
+  failed: "Analysis failed",
+  cancelled: "Not analyzed",
+  ready: null,
+};

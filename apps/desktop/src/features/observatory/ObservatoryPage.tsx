@@ -55,6 +55,16 @@ function HeaderSkeleton() {
   );
 }
 
+/** Why a track has no measurements. */
+const NOT_ANALYZED: Record<TrackRecord["analysisState"], (error: string | null) => string> = {
+  queued: () => "This track is waiting to be analyzed. You can play it meanwhile.",
+  running: () => "This track is being analyzed now.",
+  failed: (error) => `Analysis failed: ${error ?? "the reason is unknown"}.`,
+  cancelled: () => "Analysis of this track was cancelled. You can start it again from the library.",
+  none: () => "This track is in the catalog, but no measurements exist.",
+  ready: () => "Loading its measurements.",
+};
+
 /** Track Observatory (Redesign brief §4.4). */
 export function ObservatoryPage() {
   const { trackId = "" } = useParams();
@@ -136,7 +146,7 @@ export function ObservatoryPage() {
 
       {analysis.data === null && (
         <EmptyState title="Not analyzed yet." size="section">
-          This track is in the catalog, but no measurements exist. Nothing here is estimated.
+          {NOT_ANALYZED[t.analysisState](t.analysisError)} Nothing here is estimated.
         </EmptyState>
       )}
 

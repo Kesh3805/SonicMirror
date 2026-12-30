@@ -18,6 +18,8 @@ const track = (id: string, over: Partial<TrackRecord> = {}): TrackRecord => ({
   codec: "flac",
   availability: "available",
   createdAtMs: Number(id) * 1000,
+  analysisState: "ready",
+  analysisError: null,
   ...over,
 });
 
