@@ -1379,6 +1379,9 @@ If measured performance deteriorates with larger libraries, keyset pagination ca
 
 ## 19. Ingestion architecture
 
+> **As built:** [ADR-007](../adr/0007-background-import-and-analysis.md) records where the
+> implementation differs from this section.
+
 The scanner should publish metadata incrementally rather than block initial Library access until every file has been hashed and decoded.
 
 ### Source authorization
@@ -1765,6 +1768,9 @@ An old result may remain stored for historical snapshot consistency, but it must
 # Part VIII — Background execution and concurrency
 
 ## 29. Execution domains
+
+> **As built:** [ADR-007](../adr/0007-background-import-and-analysis.md) records where the
+> implementation differs from this section.
 
 SonicMirror separates asynchronous orchestration, CPU-bound computation, database operations and real-time audio work.
 
