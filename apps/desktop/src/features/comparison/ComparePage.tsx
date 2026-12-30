@@ -14,6 +14,7 @@ import type {
 import { formatCount, formatNumber } from "../../lib/format";
 import { formatDistance } from "../atlas/neighbours";
 import { UNAVAILABLE_REASONS } from "../observatory/featureCatalog";
+import { PlayButton } from "../playback/PlayButton";
 import { TrackPicker } from "./TrackPicker";
 import { formatDifference, formatValue, groupRows, infoFor, joinUnit } from "./format";
 import "./compare.css";
@@ -146,6 +147,7 @@ function SideHeader({
           <p className="sm-compare-note">No track selected</p>
         )}
         <div className="sm-compare-side-actions">
+          {trackId && title && <PlayButton trackId={trackId} title={title} />}
           <button
             type="button"
             className={`sm-button ${trackId ? "sm-button-secondary" : "sm-button-primary"}`}
