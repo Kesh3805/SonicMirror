@@ -11,6 +11,7 @@ import type {
   TrackComparison,
   TrackRecord,
 } from "../../ipc/types";
+import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { formatCount, formatNumber } from "../../lib/format";
 import { NO_ARTIST } from "../../lib/tags";
 import { formatDistance } from "../atlas/neighbours";
@@ -119,11 +120,12 @@ function SideHeader({
   result: TrackComparison["left"] | undefined;
   onPick: (side: Side) => void;
 }) {
-  // Title from the comparison when loaded, otherwise from the track itself.
+  // Title from the comparison when loaded, otherwise from the track itself,
+  // which also says whether its file can be played.
   const track = useQuery<TrackRecord>({
     queryKey: ["track", trackId],
     queryFn: () => ipc.getTrack(trackId!),
-    enabled: Boolean(trackId) && !result,
+    enabled: Boolean(trackId),
   });
   const title = result?.title ?? track.data?.title;
   const artist = result ? result.artist : track.data?.artist;
@@ -148,7 +150,13 @@ function SideHeader({
           <p className="sm-compare-note">No track selected</p>
         )}
         <div className="sm-compare-side-actions">
-          {trackId && title && <PlayButton trackId={trackId} title={title} />}
+          {trackId && title && (
+            <PlayButton
+              trackId={trackId}
+              title={title}
+              unavailable={track.data && AVAILABILITY_LABEL[track.data.availability]}
+            />
+          )}
           <button
             type="button"
             className={`sm-button ${trackId ? "sm-button-secondary" : "sm-button-primary"}`}

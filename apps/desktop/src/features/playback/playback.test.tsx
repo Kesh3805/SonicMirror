@@ -170,4 +170,13 @@ describe("PlayButton", () => {
     expect(control).toHaveBeenCalledWith({ type: "toggle" });
     expect(screen.getByRole("button", { name: "Play Bell Study" })).toBeInTheDocument();
   });
+
+  it("is off, with the reason, when the file cannot be played", () => {
+    show(<PlayButton trackId="a" title="Drone Study" unavailable="File missing" />);
+    const button = screen.getByRole("button", { name: "Play Drone Study" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", "File missing");
+    act(() => accept({ ...loaded, status: "playing" }));
+    expect(screen.getByRole("button", { name: "Pause Drone Study" })).toBeEnabled();
+  });
 });

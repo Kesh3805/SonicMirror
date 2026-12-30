@@ -5,6 +5,7 @@ import { SkeletonRows } from "../../components/Skeleton";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { ipc } from "../../ipc/client";
 import type { AtlasNeighbour, AtlasPoint } from "../../ipc/types";
+import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { NO_ARTIST } from "../../lib/tags";
 import { PlayButton } from "../playback/PlayButton";
 import type { Descriptor } from "./colorBy";
@@ -37,6 +38,9 @@ export function AtlasInspector({
     queryKey: ["atlas-neighbours", point.trackId, NEIGHBOUR_COUNT],
     queryFn: () => ipc.getNeighbours(point.trackId, NEIGHBOUR_COUNT),
   });
+  // Already loaded by the page; it says whether the file can still be played.
+  const tracks = useQuery({ queryKey: ["tracks"], queryFn: ipc.listTracks });
+  const track = tracks.data?.find((t) => t.id === point.trackId);
   const value = descriptor.read(point);
 
   return (
@@ -61,7 +65,11 @@ export function AtlasInspector({
         </p>
       )}
       <div className="sm-atlas-actions">
-        <PlayButton trackId={point.trackId} title={point.title} />
+        <PlayButton
+          trackId={point.trackId}
+          title={point.title}
+          unavailable={track && AVAILABILITY_LABEL[track.availability]}
+        />
         <Link className="sm-button sm-button-secondary" to={`/tracks/${point.trackId}`}>
           Open in Observatory
         </Link>
