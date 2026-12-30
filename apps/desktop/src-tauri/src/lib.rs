@@ -3,11 +3,13 @@
 //! Commands expose narrow application operations, never generic native access.
 
 mod commands;
+mod playback;
 
 use std::sync::Arc;
 
+use sonic_playback::{DeviceOutput, Player};
 use sonic_runtime::LibraryService;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 /// Build and run the Tauri application.
 ///
@@ -21,6 +23,12 @@ pub fn run() {
             let data_dir = app.path().app_local_data_dir()?;
             let library = LibraryService::open(&data_dir)?;
             app.manage::<commands::Library>(Arc::new(library));
+            let handle = app.handle().clone();
+            let player = Player::spawn(DeviceOutput::default, move |state| {
+                // Nobody listening (e.g. during shutdown) is not an error.
+                let _ = handle.emit(playback::STATE_EVENT, state);
+            })?;
+            app.manage(player);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -43,6 +51,9 @@ pub fn run() {
             commands::collections_delete,
             commands::collections_add_tracks,
             commands::collections_remove_tracks,
+            playback::playback_load,
+            playback::playback_control,
+            playback::playback_get_state,
         ])
         .run(tauri::generate_context!())
         .expect("error while running SonicMirror");
