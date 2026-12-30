@@ -5,6 +5,7 @@ import { SkeletonRows } from "../../components/Skeleton";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { ipc } from "../../ipc/client";
 import type { AtlasNeighbour, AtlasPoint } from "../../ipc/types";
+import { PlayButton } from "../playback/PlayButton";
 import type { Descriptor } from "./colorBy";
 import { dominantGroup, formatDistance } from "./neighbours";
 
@@ -59,6 +60,7 @@ export function AtlasInspector({
         </p>
       )}
       <div className="sm-atlas-actions">
+        <PlayButton trackId={point.trackId} title={point.title} />
         <Link className="sm-button sm-button-secondary" to={`/tracks/${point.trackId}`}>
           Open in Observatory
         </Link>
