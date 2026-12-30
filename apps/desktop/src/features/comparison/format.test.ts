@@ -29,6 +29,12 @@ describe("comparison formatting", () => {
     expect(joinUnit(formatValue(m({ featureKey: "mfcc_mean" }), [1, 2, 3]))).toBe(t("3 coefficients"));
   });
 
+  it("shows tempo as a whole-number estimate, as the Observatory does", () => {
+    const tempo = m({ featureKey: "tempo_bpm", unit: "BPM", difference: 39.4 });
+    expect(joinUnit(formatValue(tempo, 119.7))).toBe(`120${THIN}BPM est.`);
+    expect(joinUnit(formatDifference(tempo)!)).toBe(t("+39 BPM"));
+  });
+
   it("signs every non-zero difference and states loudness differences in LU", () => {
     expect(joinUnit(formatDifference(m({ difference: 900 }))!)).toBe(t("+900 Hz"));
     expect(joinUnit(formatDifference(m({ difference: -12.4 }))!)).toBe(t("−12 Hz"));

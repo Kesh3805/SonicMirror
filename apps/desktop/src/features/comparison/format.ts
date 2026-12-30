@@ -36,7 +36,7 @@ const DECIMALS: Record<FeatureInfo["format"], number> = {
   ratio: 3,
   seconds: 1,
   count: 0,
-  bpm: 1,
+  bpm: 0,
   sampleRate: 0,
   vector: 2,
 };
@@ -53,7 +53,8 @@ function unitFor(info: FeatureInfo, unit: string | null, difference: boolean): s
     case "seconds":
       return "s";
     case "bpm":
-      return "BPM";
+      // An interpolated autocorrelation peak: whole numbers, marked as an estimate.
+      return difference ? "BPM" : "BPM est.";
     default:
       return unit && unit !== "ratio" ? unit : "";
   }
