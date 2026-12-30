@@ -8,6 +8,7 @@ import type { TrackRecord } from "../../ipc/types";
 import { formatCount, formatTotalDuration } from "../../lib/format";
 import { CollectionsView } from "../collections/CollectionsView";
 import { ImportButton, ImportStatus, useImportMusic } from "./importer";
+import { LibraryHeader } from "./LibraryHeader";
 import { TracksTable } from "./TracksTable";
 import "./library.css";
 
@@ -47,26 +48,23 @@ export function LibraryPage() {
   const importer = useImportMusic();
 
   if (label === undefined) return <Navigate to="/library/tracks" replace />;
+  if (view === "collections") return <CollectionsView />;
 
   return (
     <div className="sm-page">
-      <header className="sm-page-head">
-        <div className="sm-page-header">
-          <p className="sm-kicker">Library</p>
-          <h1 className="sm-page-title">{label}</h1>
-          {view === "tracks" && tracks.data && tracks.data.length > 0 && (
-            <CountLine tracks={tracks.data} />
-          )}
-        </div>
-        {view === "tracks" && <ImportButton importer={importer} />}
-      </header>
+      <LibraryHeader
+        title={label}
+        action={view === "tracks" && <ImportButton importer={importer} />}
+      >
+        {view === "tracks" && tracks.data && tracks.data.length > 0 && (
+          <CountLine tracks={tracks.data} />
+        )}
+      </LibraryHeader>
 
       <ImportStatus importer={importer} />
       {importer.isError && <ErrorNotice error={importer.error} />}
 
-      {view === "collections" ? (
-        <CollectionsView />
-      ) : view !== "tracks" ? (
+      {view !== "tracks" ? (
         <EmptyState title={`No ${label.toLowerCase()} yet.`} size="section">
           Grouped views arrive with the full library catalog.
         </EmptyState>
