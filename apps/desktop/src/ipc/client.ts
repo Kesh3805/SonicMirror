@@ -6,7 +6,7 @@ import type {
   AtlasNeighbour,
   AtlasSnapshot,
   CollectionSummary,
-  ImportOutcome,
+  LibraryActivity,
   MembershipChange,
   Passage,
   PlaybackControl,
@@ -55,7 +55,13 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
 
 export const ipc = {
   appInfo: () => call<AppInfo>("app_info"),
-  importFiles: () => call<ImportOutcome[]>("library_import_files"),
+  /** Both open a native dialog and resolve to false when it is dismissed. */
+  importFolder: () => call<boolean>("library_import_folder"),
+  importFiles: () => call<boolean>("library_import_files"),
+  getLibraryActivity: () => call<LibraryActivity>("library_get_activity"),
+  setAnalysisPaused: (paused: boolean) => call<null>("analysis_set_paused", { paused }),
+  cancelAnalysis: () => call<null>("analysis_cancel"),
+  retryAnalysis: () => call<null>("analysis_retry"),
   listTracks: () => call<TrackRecord[]>("library_list_tracks"),
   getTrack: (trackId: string) => call<TrackRecord>("library_get_track", { trackId }),
   getAnalysis: (trackId: string) =>
@@ -96,4 +102,11 @@ export const ipc = {
 /** Follow native playback state until the returned function is called. */
 export function onPlaybackState(handler: (state: PlaybackState) => void): Promise<() => void> {
   return listen<PlaybackState>("playback:state", (event) => handler(event.payload));
+}
+
+/** Follow background import and analysis until the returned function is called. */
+export function onLibraryActivity(
+  handler: (activity: LibraryActivity) => void,
+): Promise<() => void> {
+  return listen<LibraryActivity>("library:activity", (event) => handler(event.payload));
 }

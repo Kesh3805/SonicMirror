@@ -3,6 +3,7 @@ import { ArrowLeftRight, Library, Orbit, PanelsTopLeft, Settings } from "lucide-
 import { Fragment, useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { collectionKeys } from "../features/collections/names";
+import { remaining, useLibraryActivity, useLibrarySync } from "../features/library/activity";
 import { LIBRARY_VIEWS } from "../features/library/views";
 import { PlaybackStrip } from "../features/playback/PlaybackStrip";
 import { ipc } from "../ipc/client";
@@ -61,6 +62,8 @@ function useBreadcrumb(pathname: string): Crumb[] {
 function LibraryStatus() {
   const tracks = useQuery({ queryKey: ["tracks"], queryFn: ipc.listTracks });
   const count = tracks.data?.length;
+  const activity = useLibraryActivity();
+  const left = remaining(activity);
   return (
     <div className="sm-rail-foot sm-kicker-data">
       <span>LOCAL · this device</span>
@@ -69,12 +72,18 @@ function LibraryStatus() {
           {formatCount(count)} {count === 1 ? "track" : "tracks"}
         </span>
       )}
+      {left > 0 && (
+        <span>
+          {formatCount(left)} {activity.paused ? "paused" : "to analyze"}
+        </span>
+      )}
     </div>
   );
 }
 
 /** Shell grid: 44px top bar / content / 56px player; 224px rail + workspace. */
 export function AppShell() {
+  useLibrarySync();
   const { pathname } = useLocation();
   const inLibrary = pathname.startsWith("/library");
   const crumbs = useBreadcrumb(pathname);

@@ -64,10 +64,26 @@ export interface ApplicationError {
   recoverable: boolean;
 }
 
-export interface ImportOutcome {
-  fileName: string;
-  trackId: string | null;
-  error: ApplicationError | null;
+export interface ScanReport {
+  /** Folder name, or null for individually chosen files. */
+  folder: string | null;
+  outcome: "complete" | "incomplete" | "cancelled" | "unavailable" | "failed";
+  added: number;
+  updated: number;
+  unchanged: number;
+  missing: number;
+  skipped: number;
+  /** The first few skipped files; `skipped` counts them all. */
+  skippedFiles: { fileName: string; message: string }[];
+}
+
+/** Background import and analysis, from `library:activity`. */
+export interface LibraryActivity {
+  revision: number;
+  scan: { folder: string | null; files: number } | null;
+  lastScan: ScanReport | null;
+  paused: boolean;
+  jobs: { queued: number; running: number; failed: number; cancelled: number };
 }
 
 export interface AppInfo {

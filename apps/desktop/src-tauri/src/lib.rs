@@ -3,13 +3,14 @@
 //! Commands expose narrow application operations, never generic native access.
 
 mod commands;
+mod ingest;
 mod playback;
 
 use std::sync::Arc;
 
 use sonic_playback::{DeviceOutput, Player};
-use sonic_runtime::LibraryService;
-use tauri::{Emitter, Manager};
+use sonic_runtime::{Ingest, LibraryService};
+use tauri::{Emitter, Manager, RunEvent};
 
 /// Build and run the Tauri application.
 ///
@@ -21,8 +22,13 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let data_dir = app.path().app_local_data_dir()?;
-            let library = LibraryService::open(&data_dir)?;
-            app.manage::<commands::Library>(Arc::new(library));
+            let library: commands::Library = Arc::new(LibraryService::open(&data_dir)?);
+            app.manage(Arc::clone(&library));
+            let handle = app.handle().clone();
+            let ingest = Ingest::start(library, move |activity| {
+                let _ = handle.emit(ingest::ACTIVITY_EVENT, activity);
+            })?;
+            app.manage(ingest);
             let handle = app.handle().clone();
             let player = Player::spawn(DeviceOutput::default, move |state| {
                 // Nobody listening (e.g. during shutdown) is not an error.
@@ -33,7 +39,12 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
-            commands::library_import_files,
+            ingest::library_import_folder,
+            ingest::library_import_files,
+            ingest::library_get_activity,
+            ingest::analysis_set_paused,
+            ingest::analysis_cancel,
+            ingest::analysis_retry,
             commands::library_list_tracks,
             commands::library_get_track,
             commands::analysis_get_features,
@@ -55,6 +66,15 @@ pub fn run() {
             playback::playback_control,
             playback::playback_get_state,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running SonicMirror");
+        .build(tauri::generate_context!())
+        .expect("error while starting SonicMirror")
+        .run(|app, event| {
+            // Managed state is not dropped on exit; stop the workers so their
+            // jobs go back in the queue.
+            if let RunEvent::Exit = event
+                && let Some(ingest) = app.try_state::<Ingest>()
+            {
+                ingest.shutdown();
+            }
+        });
 }

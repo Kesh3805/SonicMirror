@@ -7,7 +7,7 @@ import { ipc } from "../../ipc/client";
 import type { TrackRecord } from "../../ipc/types";
 import { formatCount, formatTotalDuration } from "../../lib/format";
 import { CollectionsView } from "../collections/CollectionsView";
-import { ImportButton, ImportStatus, useImportMusic } from "./importer";
+import { ImportActions, ImportStatus } from "./importer";
 import { LibraryHeader } from "./LibraryHeader";
 import { TracksTable } from "./TracksTable";
 import "./library.css";
@@ -45,7 +45,6 @@ export function LibraryPage() {
     queryFn: ipc.listTracks,
     enabled: view === "tracks",
   });
-  const importer = useImportMusic();
 
   if (label === undefined) return <Navigate to="/library/tracks" replace />;
   if (view === "collections") return <CollectionsView />;
@@ -54,15 +53,14 @@ export function LibraryPage() {
     <div className="sm-page">
       <LibraryHeader
         title={label}
-        action={view === "tracks" && <ImportButton importer={importer} />}
+        action={view === "tracks" && <ImportActions />}
       >
         {view === "tracks" && tracks.data && tracks.data.length > 0 && (
           <CountLine tracks={tracks.data} />
         )}
       </LibraryHeader>
 
-      <ImportStatus importer={importer} />
-      {importer.isError && <ErrorNotice error={importer.error} />}
+      <ImportStatus />
 
       {view !== "tracks" ? (
         <EmptyState title={`No ${label.toLowerCase()} yet.`} size="section">
