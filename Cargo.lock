@@ -3453,6 +3453,7 @@ dependencies = [
  "serde",
  "sonic-catalog",
  "sonic-core",
+ "sonic-playback",
  "sonic-runtime",
  "tauri",
  "tauri-build",

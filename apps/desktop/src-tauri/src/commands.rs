@@ -50,7 +50,7 @@ impl From<tauri::Error> for ApplicationError {
     }
 }
 
-type CommandResult<T> = Result<T, ApplicationError>;
+pub(crate) type CommandResult<T> = Result<T, ApplicationError>;
 
 /// Versions shown in Settings › About (SET-003).
 #[derive(Debug, Serialize)]
@@ -282,7 +282,7 @@ pub async fn collections_remove_tracks(
 }
 
 /// Run catalog work off the IPC thread so the interface never blocks on disk.
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, RuntimeError> + Send + 'static,
 ) -> CommandResult<T> {
     tauri::async_runtime::spawn_blocking(work)

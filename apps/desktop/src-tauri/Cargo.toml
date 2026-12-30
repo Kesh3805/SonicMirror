@@ -22,6 +22,7 @@ serde.workspace = true
 sonic-core.workspace = true
 sonic-catalog.workspace = true
 sonic-runtime.workspace = true
+sonic-playback = { workspace = true, features = ["device"] }
 tauri-plugin-dialog = "2"
 
 [lints]
