@@ -250,6 +250,8 @@ mod tests {
             path: PathBuf::new(),
             content_hash: None,
             created_at_ms: 0,
+            analysis_state: "ready".into(),
+            analysis_error: None,
         }
     }
 
