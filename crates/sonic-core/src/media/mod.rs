@@ -18,6 +18,8 @@ pub enum MediaError {
     MissingParameter(&'static str),
     #[error("the audio data is corrupt: {0}")]
     Corrupt(String),
+    #[error("this file cannot be played from that position")]
+    Seek,
     #[error("the file could not be read")]
     Io(#[from] std::io::Error),
 }
@@ -30,6 +32,7 @@ impl MediaError {
             Self::NoAudioTrack => "media.no_audio_track",
             Self::MissingParameter(_) => "media.missing_parameter",
             Self::Corrupt(_) => "media.corrupt",
+            Self::Seek => "media.seek",
             Self::Io(_) => "media.io",
         }
     }
