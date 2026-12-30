@@ -120,7 +120,7 @@ Node.js remains a development and frontend build dependency. It is not an indepe
 | Metadata extraction | Lofty |
 | FFT | RustFFT |
 | Resampling | Rubato |
-| Playback | Rodio with CPAL backend |
+| Playback | cpal, with our own mixer (ADR-016) |
 | Relational persistence | SQLite through rusqlite |
 | Search indexing | SQLite FTS5 |
 | Content hashing | BLAKE3 |
@@ -296,7 +296,8 @@ Allowed Rust dependencies:
 | `sonic-core` | None |
 | `sonic-catalog` | `sonic-core` |
 | `sonic-runtime` | `sonic-core`, `sonic-catalog` |
-| Desktop adapter | `sonic-runtime`, `sonic-core` |
+| `sonic-playback` | `sonic-core` |
+| Desktop adapter | `sonic-runtime`, `sonic-playback`, `sonic-core` |
 
 Reverse dependencies are prohibited.
 

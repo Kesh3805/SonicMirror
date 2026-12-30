@@ -15,5 +15,6 @@ a change of direction is a new ADR that supersedes the old one.
 | [009](0009-versioned-feature-schema.md) | Versioned acoustic feature schema | Accepted |
 | [010](0010-exact-similarity-pca-baseline.md) | Exact similarity and PCA baseline | Accepted |
 | [013](0013-read-only-media.md) | Read-only original media policy | Accepted |
+| [016](0016-native-playback.md) | Native playback on cpal in its own crate | Accepted |
 
 ADRs 007, 008, 011, 012, 014 and 015 from the PRD are pending.
