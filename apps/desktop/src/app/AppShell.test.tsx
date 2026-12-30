@@ -44,6 +44,19 @@ describe("AppShell", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Tracks" })).toBeInTheDocument();
   });
 
+  it("offers every library view as a tab, for the rail that hides them", async () => {
+    renderAt("/library/collections");
+    const tabs = await screen.findByRole("navigation", { name: "Library views" });
+    const labels = within(tabs)
+      .getAllByRole("link")
+      .map((a) => a.textContent);
+    expect(labels).toEqual(["Tracks", "Albums", "Artists", "Collections"]);
+    expect(within(tabs).getByRole("link", { name: "Collections" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
   it("names the view in the title and links back up the breadcrumb", async () => {
     renderAt("/library/albums");
     const crumbs = await screen.findByRole("navigation", { name: "Breadcrumb" });

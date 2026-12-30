@@ -7,6 +7,7 @@ import { ErrorNotice } from "../../components/ErrorNotice";
 import { SkeletonRows } from "../../components/Skeleton";
 import { ipc } from "../../ipc/client";
 import { formatCount } from "../../lib/format";
+import { LibraryHeader } from "../library/LibraryHeader";
 import { NameDialog } from "./NameDialog";
 import { useCreateCollection } from "./mutations";
 import { collectionKeys } from "./names";
@@ -33,35 +34,34 @@ export function CollectionsView() {
   );
 
   return (
-    <>
+    <div className="sm-page">
+      <LibraryHeader title="Collections" action={newButton} />
+
       {collections.isError ? (
         <ErrorNotice error={collections.error} onRetry={() => void collections.refetch()} />
       ) : collections.isPending ? (
         <SkeletonRows rows={3} rowHeight={72} />
       ) : collections.data.length === 0 ? (
-        <EmptyState title="No collections yet." action={newButton} size="section">
-          Collections group tracks without moving or copying files. Save a selection from the
-          Atlas, or start one here.
+        <EmptyState title="No collections yet." size="section">
+          Collections group tracks without moving or copying files. Start an empty one, or save
+          a selection from the Atlas.
         </EmptyState>
       ) : (
-        <>
-          <div className="sm-collections-bar">{newButton}</div>
-          <ul className="sm-collections-grid">
-            {collections.data.map((c) => (
-              <li key={c.id}>
-                <Link className="sm-collection-card" to={`/library/collections/${c.id}`}>
-                  <span className="sm-collection-cover" aria-hidden="true">
-                    <ListMusic size={24} />
-                  </span>
-                  <span className="sm-collection-name">{c.name}</span>
-                  <span className="sm-collection-count sm-data">
-                    {formatCount(c.trackCount)} {c.trackCount === 1 ? "track" : "tracks"}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
+        <ul className="sm-collections-grid">
+          {collections.data.map((c) => (
+            <li key={c.id}>
+              <Link className="sm-collection-card" to={`/library/collections/${c.id}`}>
+                <span className="sm-collection-cover" aria-hidden="true">
+                  <ListMusic size={24} />
+                </span>
+                <span className="sm-collection-name">{c.name}</span>
+                <span className="sm-collection-count sm-data">
+                  {formatCount(c.trackCount)} {c.trackCount === 1 ? "track" : "tracks"}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
 
       {creating && (
@@ -79,6 +79,6 @@ export function CollectionsView() {
           }
         />
       )}
-    </>
+    </div>
   );
 }

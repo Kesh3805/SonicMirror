@@ -1,0 +1,34 @@
+.sm-library-tabs {
+  display: none;
+}
+
+/* Same width at which the rail drops its Library views (shell.css). */
+@media (max-width: 1199px) {
+  .sm-library-tabs {
+    display: flex;
+    gap: var(--sm-space-4);
+    margin-top: calc(var(--sm-space-4) * -1);
+    border-bottom: var(--sm-line) solid var(--sm-rule);
+  }
+}
+
+.sm-library-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  /* Sits on the row's own rule. */
+  margin-bottom: calc(var(--sm-line) * -1);
+  border-bottom: var(--sm-mark) solid transparent;
+  color: var(--sm-muted);
+  font-size: var(--sm-type-small);
+}
+
+.sm-library-tab:hover {
+  color: var(--sm-ink);
+  text-decoration: none;
+}
+
+.sm-library-tab[aria-current="page"] {
+  color: var(--sm-ink);
+  border-bottom-color: var(--sm-accent);
+}
