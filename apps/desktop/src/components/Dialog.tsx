@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import "./dialog.css";
 
 interface DialogProps {
@@ -10,9 +11,26 @@ interface DialogProps {
   wide?: boolean;
 }
 
+const FOCUSABLE =
+  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary';
+
+/** Tab and Shift+Tab wrap inside the panel, so focus never reaches the page behind. */
+function keepFocusInside(e: KeyboardEvent, panel: HTMLElement | null) {
+  const items = panel ? [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)] : [];
+  const first = items[0];
+  const last = items.at(-1);
+  if (!first || !last) return;
+  const at = document.activeElement;
+  if (e.shiftKey ? at === first || at === panel : at === last) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  }
+}
+
 /**
  * Modal dialog: a scrim, a labelled panel, Escape and the close button to
- * dismiss, and focus moved inside on open and returned on close.
+ * dismiss, and focus moved inside on open, kept there, and returned on close.
+ * Rendered on the body so no page region can cover or clip it.
  */
 export function Dialog({ title, onClose, children, wide }: DialogProps) {
   const titleId = useId();
@@ -28,7 +46,7 @@ export function Dialog({ title, onClose, children, wide }: DialogProps) {
     return () => previous?.focus?.();
   }, []);
 
-  return (
+  return createPortal(
     <div className="sm-dialog-scrim" onMouseDown={onClose}>
       <div
         ref={panelRef}
@@ -43,6 +61,8 @@ export function Dialog({ title, onClose, children, wide }: DialogProps) {
           if (e.key === "Escape") {
             e.stopPropagation();
             onClose();
+          } else if (e.key === "Tab") {
+            keepFocusInside(e, panelRef.current);
           }
         }}
       >
@@ -62,6 +82,7 @@ export function Dialog({ title, onClose, children, wide }: DialogProps) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
