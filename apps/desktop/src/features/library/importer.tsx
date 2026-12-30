@@ -54,6 +54,7 @@ export function describeScan(report: ScanReport): string {
   const parts = [
     report.added > 0 && `${formatCount(report.added)} added`,
     report.updated > 0 && `${formatCount(report.updated)} changed`,
+    report.moved > 0 && `${formatCount(report.moved)} moved`,
     report.missing > 0 && `${formatCount(report.missing)} no longer there`,
     report.skipped > 0 && `${formatCount(report.skipped)} could not be read`,
   ].filter(Boolean);

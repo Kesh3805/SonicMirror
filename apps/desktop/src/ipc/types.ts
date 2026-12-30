@@ -18,6 +18,9 @@ export interface TrackRecord {
   title: string;
   artist: string | null;
   album: string | null;
+  albumArtist: string | null;
+  discNumber: number | null;
+  trackNumber: number | null;
   genre: string | null;
   releaseYear: number | null;
   durationMs: number | null;
@@ -71,6 +74,8 @@ export interface ScanReport {
   added: number;
   updated: number;
   unchanged: number;
+  /** Known tracks found under a new path. */
+  moved: number;
   missing: number;
   skipped: number;
   /** The first few skipped files; `skipped` counts them all. */

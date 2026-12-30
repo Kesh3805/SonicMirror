@@ -7,6 +7,7 @@ import { ipc } from "../../ipc/client";
 import type { TrackRecord } from "../../ipc/types";
 import { formatCount, formatTotalDuration } from "../../lib/format";
 import { CollectionsView } from "../collections/CollectionsView";
+import { AlbumsView, ArtistsView } from "./GroupViews";
 import { ImportActions, ImportStatus } from "./importer";
 import { LibraryHeader } from "./LibraryHeader";
 import { TracksTable } from "./TracksTable";
@@ -43,7 +44,7 @@ export function LibraryPage() {
   const tracks = useQuery({
     queryKey: ["tracks"],
     queryFn: ipc.listTracks,
-    enabled: view === "tracks",
+    enabled: view !== "collections",
   });
 
   if (label === undefined) return <Navigate to="/library/tracks" replace />;
@@ -53,7 +54,7 @@ export function LibraryPage() {
     <div className="sm-page">
       <LibraryHeader
         title={label}
-        action={view === "tracks" && <ImportActions />}
+        action={<ImportActions />}
       >
         {view === "tracks" && tracks.data && tracks.data.length > 0 && (
           <CountLine tracks={tracks.data} />
@@ -62,11 +63,7 @@ export function LibraryPage() {
 
       <ImportStatus />
 
-      {view !== "tracks" ? (
-        <EmptyState title={`No ${label.toLowerCase()} yet.`} size="section">
-          Grouped views arrive with the full library catalog.
-        </EmptyState>
-      ) : tracks.data === undefined ? (
+      {tracks.data === undefined ? (
         tracks.isError ? (
           <ErrorNotice error={tracks.error} onRetry={() => void tracks.refetch()} />
         ) : (
@@ -79,6 +76,10 @@ export function LibraryPage() {
           Import a folder of audio files. Every measurement is computed on this device; your files
           are never modified.
         </EmptyState>
+      ) : view === "albums" ? (
+        <AlbumsView tracks={tracks.data} />
+      ) : view === "artists" ? (
+        <ArtistsView tracks={tracks.data} />
       ) : (
         <TracksTable tracks={tracks.data} />
       )}
