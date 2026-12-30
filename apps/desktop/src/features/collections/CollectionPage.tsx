@@ -8,6 +8,7 @@ import { SkeletonRows } from "../../components/Skeleton";
 import { TagValue } from "../../components/TagValue";
 import { ipc, isApplicationError } from "../../ipc/client";
 import type { CollectionSummary, TrackRecord } from "../../ipc/types";
+import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { formatCount, formatDuration } from "../../lib/format";
 import { AddTracksDialog } from "./AddTracksDialog";
 import { NameDialog } from "./NameDialog";
@@ -18,6 +19,7 @@ import {
   useRenameCollection,
 } from "./mutations";
 import { collectionKeys } from "./names";
+import { PlayButton } from "../playback/PlayButton";
 import "../library/library.css";
 import "./collections.css";
 
@@ -150,6 +152,9 @@ function Detail({
           <table className="sm-table">
             <thead>
               <tr>
+                <th scope="col" className="sm-col-play">
+                  <span className="sm-visually-hidden">Play</span>
+                </th>
                 <th scope="col">Title</th>
                 <th scope="col" className="sm-collection-artist">
                   Artist
@@ -165,6 +170,14 @@ function Detail({
             <tbody>
               {tracks.data.map((t) => (
                 <tr key={t.id}>
+                  <td className="sm-col-play">
+                    <PlayButton
+                      trackId={t.id}
+                      title={t.title}
+                      variant="icon"
+                      unavailable={AVAILABILITY_LABEL[t.availability]}
+                    />
+                  </td>
                   <td>
                     <Link to={`/tracks/${t.id}`} className="sm-track-link">
                       {t.title}
