@@ -2,7 +2,7 @@
 .sm-dialog-scrim {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: var(--sm-z-modal);
   display: grid;
   place-items: start center;
   padding: 10vh var(--sm-space-4) var(--sm-space-4);
@@ -10,6 +10,8 @@
 }
 
 .sm-dialog {
+  /* Quiet rules are tuned for paper and vanish on the raised surface. */
+  --sm-rule-quiet: var(--sm-rule);
   display: flex;
   flex-direction: column;
   gap: var(--sm-space-4);
@@ -73,4 +75,8 @@
 .sm-button-danger {
   background: var(--sm-danger);
   color: var(--sm-accent-ink);
+}
+
+.sm-button-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sm-danger) 85%, var(--sm-ink));
 }
