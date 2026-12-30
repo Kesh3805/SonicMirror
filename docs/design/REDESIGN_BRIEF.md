@@ -628,3 +628,5 @@ Warp token scrape) are secondary sources.
 - A19. Settings keeps the page pattern (kicker above a serif title) for consistency.
 - A20. The contrast test imports `tokens.css?raw`, parses `:root` and `:root[data-theme='dark']`,
   resolves `var()` aliases and asserts the pairs above.
+- A21. Library › Collections is the Library table (Name, Tracks, Changed), not the cover grid of
+  PDS §7. A collection has no artwork, so every cover was the same blank square.

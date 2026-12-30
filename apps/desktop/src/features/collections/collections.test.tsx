@@ -96,10 +96,11 @@ describe("Collections", () => {
   it("lists collections with their sizes", async () => {
     api.listCollections.mockResolvedValue([summary(), summary({ id: "c2", name: "Solo", trackCount: 1 })]);
     renderAt("/library/collections");
-    const card = await screen.findByRole("link", { name: /Quiet/ });
-    expect(card).toHaveAttribute("href", "/library/collections/c1");
-    expect(within(card).getByText("2 tracks")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Solo/ })).toHaveTextContent("1 track");
+    const link = await screen.findByRole("link", { name: "Quiet" });
+    expect(link).toHaveAttribute("href", "/library/collections/c1");
+    expect(within(link.closest("tr")!).getByRole("cell", { name: "2" })).toBeInTheDocument();
+    const solo = screen.getByRole("link", { name: "Solo" }).closest("tr")!;
+    expect(within(solo).getByRole("cell", { name: "1" })).toBeInTheDocument();
   });
 
   it("removes a member without deleting the track and says so", async () => {
