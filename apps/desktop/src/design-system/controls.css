@@ -132,3 +132,14 @@
 .sm-input[aria-invalid="true"] {
   border-color: var(--sm-danger);
 }
+
+/* A toggle that is on reads like the checked half of a segmented control. */
+.sm-button[aria-pressed="true"] {
+  background: var(--sm-selected);
+  box-shadow: inset 0 calc(var(--sm-mark) * -1) 0 var(--sm-accent);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--sm-ink);
+}
