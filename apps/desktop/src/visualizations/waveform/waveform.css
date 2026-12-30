@@ -138,3 +138,25 @@
   font-size: var(--sm-type-num-sm);
   color: var(--sm-muted);
 }
+
+/* Playhead over a lane that does not draw its own: 2px oxide, paper halo. */
+.sm-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--sm-wave-cursor);
+  box-shadow: 0 0 0 1px var(--sm-paper);
+  pointer-events: none;
+}
+
+/* A chosen passage: ink edges and a light wash that keeps the wave readable. */
+.sm-passage {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-inline: 1px solid var(--sm-ink);
+  background: color-mix(in srgb, var(--sm-ink) 10%, transparent);
+  pointer-events: none;
+}
