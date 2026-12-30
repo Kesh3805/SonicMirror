@@ -7,6 +7,7 @@
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use sonic_core::domain::ContentDigest;
 
@@ -42,6 +43,11 @@ pub struct StoredArtifact {
     pub size_bytes: u64,
 }
 
+/// Where artifacts are written before they are moved into place.
+const STAGING: &str = "staging";
+/// Keeps concurrent writers of the same artifact apart.
+static NEXT_STAGED: AtomicU64 = AtomicU64::new(0);
+
 /// Content-addressed artifact directory.
 #[derive(Debug, Clone)]
 pub struct ArtifactStore {
@@ -54,7 +60,12 @@ impl ArtifactStore {
     /// Fails if the directory cannot be created.
     pub fn open(root: impl Into<PathBuf>) -> std::io::Result<Self> {
         let root = root.into();
-        fs::create_dir_all(&root)?;
+        // Whatever is here was being written when the process ended.
+        let staging = root.join(STAGING);
+        if staging.exists() {
+            fs::remove_dir_all(&staging)?;
+        }
+        fs::create_dir_all(&staging)?;
         Ok(Self { root })
     }
 
@@ -90,7 +101,11 @@ impl ArtifactStore {
         let dir = self.root.join(kind.as_str()).join(&cache_key[..2]);
         fs::create_dir_all(&dir)?;
 
-        let tmp = dir.join(format!(".{cache_key}.tmp"));
+        let tmp = self.root.join(STAGING).join(format!(
+            "{}-{}",
+            std::process::id(),
+            NEXT_STAGED.fetch_add(1, Ordering::Relaxed)
+        ));
         {
             let mut file = fs::File::create(&tmp)?;
             file.write_all(bytes)?;
@@ -104,6 +119,11 @@ impl ArtifactStore {
             content_hash: ContentDigest::of_bytes(bytes),
             size_bytes: bytes.len() as u64,
         })
+    }
+
+    /// Whether the artifact is on disk (the cache may have been cleared).
+    pub fn exists(&self, relative_path: &str) -> bool {
+        is_generated_path(relative_path) && self.root.join(relative_path).is_file()
     }
 
     /// Read an artifact by the relative path recorded in the catalog.
@@ -159,6 +179,19 @@ mod tests {
         assert_eq!(stored.size_bytes, 7);
         assert!(stored.relative_path.starts_with("waveform/"));
         assert_eq!(store.read(&stored.relative_path).unwrap(), b"payload");
+        let _ = fs::remove_dir_all(store.root());
+    }
+
+    #[test]
+    fn leftovers_are_cleared_and_finished_artifacts_kept() {
+        let store = temp_store("staging");
+        let key = ContentDigest::of_bytes(b"k").to_string();
+        let kept = store.write(ArtifactKind::Waveform, &key, b"x").unwrap();
+        let left = store.root().join(STAGING).join("half");
+        fs::write(&left, b"half").unwrap();
+        let store = ArtifactStore::open(store.root()).unwrap();
+        assert!(!left.exists());
+        assert!(store.exists(&kept.relative_path));
         let _ = fs::remove_dir_all(store.root());
     }
 
