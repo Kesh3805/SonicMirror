@@ -36,10 +36,15 @@ interface Readout {
 export function SpectrogramLane({
   view,
   trackDurationMs,
+  positionMs,
+  onPlayFrom,
 }: {
   view: SpectrogramView;
   /** The track's duration, so this lane shares the waveform's time axis. */
   trackDurationMs: number;
+  /** Playhead position, when this track is loaded. */
+  positionMs?: number | undefined;
+  onPlayFrom?: ((ms: number) => void) | undefined;
 }) {
   // Analysis frames end a partial window before the track does; the image is
   // placed on the track's time axis rather than stretched to fill it.
@@ -143,6 +148,10 @@ export function SpectrogramLane({
             });
           }}
           onPointerLeave={() => setReadout(null)}
+          onClick={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            if (rect.width > 0) onPlayFrom?.(((e.clientX - rect.left) / rect.width) * axisMs);
+          }}
         >
           <canvas
             ref={canvasRef}
@@ -151,6 +160,13 @@ export function SpectrogramLane({
             role="img"
             aria-label={`Spectrogram, ${formatDuration(view.durationMs)} long, 0 to ${formatFrequency(view.maxHz).value} ${formatFrequency(view.maxHz).unit}, colour from ${DB_DOMAIN[0]} to ${DB_DOMAIN[1]} dB ${view.reference}.`}
           />
+          {positionMs !== undefined && (
+            <span
+              className="sm-playhead"
+              style={{ left: `${Math.min(1, positionMs / axisMs) * 100}%` }}
+              aria-hidden="true"
+            />
+          )}
           {readout && <span className="sm-crosshair" style={{ left: readout.x }} aria-hidden="true" />}
         </div>
       </div>
