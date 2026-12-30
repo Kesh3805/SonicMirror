@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Native playback: play a track from the Library, Observatory, Atlas inspector or Compare.
+  In the Observatory, click the waveform or spectrogram to play from that point, or drag
+  across the waveform to loop a passage (Enter, `[` and `]` from the keyboard). The strip
+  has play/pause (Space), stop, seek, loop and volume. Playback runs on its own native
+  thread and decodes all seven supported codecs with sample-accurate seeks; starts, stops
+  and switches are faded so they do not click. Losing the output device stops with a message, and Play
+  continues on the current one. See ADR-016.
 - Sonic Atlas: a deterministic PCA map of 19 measured dimensions (MFCC 1–12, spectral
   balance, texture and dynamics) with robust median/IQR normalization and equal group
   weights. Nearest neighbours are exact and measured in the original space, shown with

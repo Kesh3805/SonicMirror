@@ -53,7 +53,8 @@ the collection as an acoustic landscape:
 apps/desktop/        React interface + Tauri adapter (src-tauri)
 crates/sonic-core    domain model, media decoding, DSP, similarity
 crates/sonic-catalog SQLite catalog, migrations, artifact cache
-crates/sonic-runtime services, background jobs, playback
+crates/sonic-runtime services, background jobs
+crates/sonic-playback native playback: transport, mixer, audio output
 docs/                product, design, architecture and methodology
 ```
 

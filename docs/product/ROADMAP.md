@@ -30,7 +30,7 @@ committed; each phase ends on its exit criteria, not on a deadline.
 - [x] Software Architecture Document
 - [ ] Audio Analysis Technical Specification
 - [x] Decoder spike (Symphonia: WAV, AIFF, FLAC, ALAC, MP3, Vorbis and AAC verified)
-- [ ] Playback spike (Rodio/CPAL on Windows)
+- [x] Playback spike (cpal on Windows; see ADR-016)
 - [ ] IPC type generation spike
 
 ## Phase 01 checklist
