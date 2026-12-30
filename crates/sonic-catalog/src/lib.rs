@@ -7,6 +7,7 @@ mod atlas;
 mod collections;
 mod jobs;
 mod migrations;
+mod moves;
 mod sources;
 mod tracks;
 

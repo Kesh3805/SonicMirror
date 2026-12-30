@@ -6,8 +6,13 @@ use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use sonic_core::media::metadata::TrackMetadata;
 
 use crate::jobs::enqueue;
+use crate::moves::follow_missing;
 use crate::tracks::path_key;
 use crate::{Catalog, CatalogError, Result, now_ms};
+
+/// The set of tags read from files. Raising it makes the next scan read the
+/// headers of unchanged files again.
+const TAGS_VERSION: i64 = 1;
 
 /// What a scan learned about a file without decoding it.
 #[derive(Debug, Clone)]
@@ -132,10 +137,16 @@ impl Catalog {
             .conn
             .prepare_cached(
                 "SELECT id FROM tracks WHERE path_key = ?1 AND size_bytes = ?2
-                    AND modified_at_ms IS ?3 AND availability = 'available'",
+                    AND modified_at_ms IS ?3 AND availability = 'available'
+                    AND tags_version = ?4",
             )?
             .query_row(
-                params![path_key(path), size(size_bytes)?, modified_at_ms],
+                params![
+                    path_key(path),
+                    size(size_bytes)?,
+                    modified_at_ms,
+                    TAGS_VERSION
+                ],
                 |r| r.get(0),
             )
             .optional()?)
@@ -156,6 +167,8 @@ impl Catalog {
             let id = match seen {
                 Seen::Unchanged(id) => {
                     out.unchanged += 1;
+                    tx.prepare_cached("UPDATE tracks SET last_seen_at_ms = ?2 WHERE id = ?1")?
+                        .execute(params![id, now])?;
                     id.clone()
                 }
                 Seen::File(file) => upsert(&tx, file, now, &mut out)?,
@@ -201,12 +214,13 @@ impl Catalog {
     }
 
     /// End a scan. `missing` are tracks whose files are confirmed gone; they
-    /// keep their entry and measurements.
+    /// keep their entry and measurements. Returns how many of them turned out to
+    /// be files that moved.
     ///
     /// # Errors
     ///
     /// Fails on a database error.
-    pub fn finish_scan(&mut self, source_id: &str, missing: &[String]) -> Result<()> {
+    pub fn finish_scan(&mut self, source_id: &str, missing: &[String]) -> Result<u64> {
         let now = now_ms();
         let tx = self.conn.transaction()?;
         for id in missing {
@@ -219,12 +233,13 @@ impl Catalog {
                 [id],
             )?;
         }
+        let moved = follow_missing(&tx, missing, now)?;
         tx.execute(
             "UPDATE library_sources SET scan_pending = 0, last_scan_at_ms = ?2 WHERE id = ?1",
             params![source_id, now],
         )?;
         tx.commit()?;
-        Ok(())
+        Ok(moved)
     }
 }
 
@@ -287,7 +302,8 @@ fn upsert(
             modified_at_ms = ?5, title = ?6, artist_display = ?7, album_display = ?8,
             genre = ?9, release_year = ?10, duration_ms = ?11, sample_rate_hz = ?12,
             channel_count = ?13, codec = ?14, availability = 'available',
-            diagnostic_code = NULL, updated_at_ms = ?15
+            diagnostic_code = NULL, updated_at_ms = ?15, last_seen_at_ms = ?15,
+            album_artist = ?16, disc_number = ?17, track_number = ?18, tags_version = ?19
          WHERE id = ?1",
         params![
             id,
@@ -304,7 +320,11 @@ fn upsert(
             file.sample_rate_hz,
             file.channel_count,
             file.codec,
-            now
+            now,
+            m.album_artist,
+            m.disc_number,
+            m.track_number,
+            TAGS_VERSION
         ],
     )?;
     Ok(id)
