@@ -70,40 +70,13 @@
   align-items: center;
 }
 
-.sm-collection-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--sm-type-small);
+/* The Library table with one column of row actions. */
+.sm-collection-artist {
+  width: 36%;
 }
 
-.sm-collection-table th {
-  text-align: left;
-  font-family: var(--sm-font-label);
-  font-size: var(--sm-type-annotation);
-  font-weight: var(--sm-weight-medium);
-  letter-spacing: var(--sm-tracking-label);
-  text-transform: uppercase;
-  color: var(--sm-muted);
-  padding: var(--sm-space-2) var(--sm-space-3);
-  border-bottom: var(--sm-line) solid var(--sm-rule);
-}
-
-.sm-collection-table td {
-  height: 40px;
-  padding: 0 var(--sm-space-3);
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
-  overflow-wrap: anywhere;
-}
-
-.sm-collection-table a {
-  color: var(--sm-ink);
-}
-
-.sm-collection-num {
-  text-align: right;
-}
-
-.sm-collection-table th.sm-collection-num {
+.sm-table .sm-collection-remove {
+  width: 88px;
   text-align: right;
 }
 
