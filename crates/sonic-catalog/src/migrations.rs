@@ -9,6 +9,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_initial_schema.sql"),
     include_str!("../migrations/0002_atlas_snapshots.sql"),
     include_str!("../migrations/0003_collections.sql"),
+    include_str!("../migrations/0004_sources_and_jobs.sql"),
 ];
 
 /// Latest schema version this build understands.

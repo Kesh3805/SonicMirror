@@ -5,12 +5,11 @@ use serde::Serialize;
 use sonic_core::domain::{AudioFeature, ContentDigest, FeatureStatus, FeatureValue};
 
 use crate::artifacts::StoredArtifact;
-use crate::{Catalog, CatalogError, Result, now_ms};
+use crate::{Catalog, CatalogError, Result};
 
-/// A completed analysis to attach to a track.
+/// A completed analysis.
 #[derive(Debug, Clone)]
 pub struct NewAnalysis<'a> {
-    pub track_id: &'a str,
     pub cache_key: &'a str,
     pub content_hash: &'a ContentDigest,
     pub engine_version: &'a str,
@@ -53,91 +52,83 @@ fn parse_status(s: &str) -> Result<FeatureStatus> {
     }
 }
 
-impl Catalog {
-    /// Record an analysis and attach it to its track in one transaction.
-    /// Re-saving an analysis with the same cache key reuses the existing run.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a database error; nothing is committed in that case.
-    pub fn save_analysis(&mut self, new: &NewAnalysis<'_>) -> Result<String> {
-        let now = now_ms();
-        let tx = self.conn.transaction()?;
-
-        let existing: Option<String> = tx
-            .query_row(
-                "SELECT id FROM analysis_runs WHERE cache_key = ?1",
-                [new.cache_key],
-                |r| r.get(0),
-            )
-            .optional()?;
-
-        let analysis_id = if let Some(id) = existing {
-            id
-        } else {
-            let id = uuid::Uuid::now_v7().to_string();
-            let any_unavailable = new.features.iter().any(|f| !f.is_valid());
-            let config_hash = ContentDigest::of_bytes(new.configuration_json.as_bytes());
-            tx.execute(
-                "INSERT INTO analysis_runs (id, cache_key, content_hash, engine_version,
-                    feature_schema_version, configuration_hash, configuration_json, status,
-                    completed_at_ms)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-                params![
-                    id,
-                    new.cache_key,
-                    new.content_hash.as_str(),
-                    new.engine_version,
-                    new.feature_schema_version,
-                    config_hash.as_str(),
-                    new.configuration_json,
-                    if any_unavailable {
-                        "partial"
-                    } else {
-                        "complete"
-                    },
-                    now
-                ],
-            )?;
-            insert_features(&tx, &id, new.features)?;
-            for a in new.artifacts {
-                tx.execute(
-                    "INSERT INTO analysis_artifacts (analysis_id, kind, format_version,
-                        relative_path, content_hash, size_bytes, created_at_ms)
-                     VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6)",
-                    params![
-                        id,
-                        a.kind.as_str(),
-                        a.relative_path,
-                        a.content_hash.as_str(),
-                        i64::try_from(a.size_bytes).unwrap_or(i64::MAX),
-                        now
-                    ],
-                )?;
-            }
-            id
-        };
-
-        let revision: i64 = tx
-            .query_row(
-                "SELECT content_revision FROM tracks WHERE id = ?1",
-                [new.track_id],
-                |r| r.get(0),
-            )
-            .optional()?
-            .ok_or(CatalogError::NotFound)?;
-        tx.execute(
-            "INSERT INTO track_analysis (track_id, analysis_id, content_revision, attached_at_ms)
-             VALUES (?1, ?2, ?3, ?4)
-             ON CONFLICT(track_id) DO UPDATE SET analysis_id = excluded.analysis_id,
-                content_revision = excluded.content_revision,
-                attached_at_ms = excluded.attached_at_ms",
-            params![new.track_id, analysis_id, revision, now],
-        )?;
-        tx.commit()?;
-        Ok(analysis_id)
+/// Record a run, or find the one already made for the same cache key.
+pub(crate) fn save_run(tx: &Transaction<'_>, new: &NewAnalysis<'_>, now: i64) -> Result<String> {
+    let existing: Option<String> = tx
+        .query_row(
+            "SELECT id FROM analysis_runs WHERE cache_key = ?1",
+            [new.cache_key],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if let Some(id) = existing {
+        return Ok(id);
     }
+    let id = uuid::Uuid::now_v7().to_string();
+    let any_unavailable = new.features.iter().any(|f| !f.is_valid());
+    let config_hash = ContentDigest::of_bytes(new.configuration_json.as_bytes());
+    tx.execute(
+        "INSERT INTO analysis_runs (id, cache_key, content_hash, engine_version,
+            feature_schema_version, configuration_hash, configuration_json, status,
+            completed_at_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        params![
+            id,
+            new.cache_key,
+            new.content_hash.as_str(),
+            new.engine_version,
+            new.feature_schema_version,
+            config_hash.as_str(),
+            new.configuration_json,
+            if any_unavailable {
+                "partial"
+            } else {
+                "complete"
+            },
+            now
+        ],
+    )?;
+    insert_features(tx, &id, new.features)?;
+    for a in new.artifacts {
+        tx.execute(
+            "INSERT INTO analysis_artifacts (analysis_id, kind, format_version,
+                relative_path, content_hash, size_bytes, created_at_ms)
+             VALUES (?1, ?2, 1, ?3, ?4, ?5, ?6)",
+            params![
+                id,
+                a.kind.as_str(),
+                a.relative_path,
+                a.content_hash.as_str(),
+                i64::try_from(a.size_bytes).unwrap_or(i64::MAX),
+                now
+            ],
+        )?;
+    }
+    Ok(id)
+}
 
+/// Make `analysis_id` the analysis of a track.
+pub(crate) fn attach(
+    tx: &Transaction<'_>,
+    track_id: &str,
+    analysis_id: &str,
+    now: i64,
+) -> Result<()> {
+    let attached = tx.execute(
+        "INSERT INTO track_analysis (track_id, analysis_id, content_revision, attached_at_ms)
+         SELECT id, ?2, content_revision, ?3 FROM tracks WHERE id = ?1
+         ON CONFLICT(track_id) DO UPDATE SET analysis_id = excluded.analysis_id,
+            content_revision = excluded.content_revision,
+            attached_at_ms = excluded.attached_at_ms",
+        params![track_id, analysis_id, now],
+    )?;
+    if attached == 0 {
+        return Err(CatalogError::NotFound);
+    }
+    Ok(())
+}
+
+impl Catalog {
     /// Find a completed run by cache key, so identical content is not re-analyzed.
     ///
     /// # Errors
@@ -152,6 +143,19 @@ impl Catalog {
                 |r| r.get(0),
             )
             .optional()?)
+    }
+
+    /// Where a run's artifacts are stored.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a database error.
+    pub fn artifact_paths(&self, analysis_id: &str) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT relative_path FROM analysis_artifacts WHERE analysis_id = ?1 ORDER BY kind",
+        )?;
+        let rows = stmt.query_map([analysis_id], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     /// The analysis attached to a track, if any.
@@ -292,30 +296,28 @@ fn insert_features(
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
-    use sonic_core::media::metadata::TrackMetadata;
-
     use super::*;
-    use crate::NewTrack;
     use crate::artifacts::ArtifactKind;
+    use crate::sources::tests::file;
+
+    impl Catalog {
+        pub(crate) fn save_analysis(
+            &mut self,
+            track_id: &str,
+            new: &NewAnalysis<'_>,
+        ) -> Result<String> {
+            let tx = self.conn.transaction()?;
+            let id = save_run(&tx, new, 1)?;
+            attach(&tx, track_id, &id, 1)?;
+            tx.commit()?;
+            Ok(id)
+        }
+    }
 
     fn catalog_with_track() -> (Catalog, String, ContentDigest) {
         let mut c = Catalog::open_in_memory().unwrap();
         let hash = ContentDigest::of_bytes(b"audio");
-        let id = c
-            .upsert_track(&NewTrack {
-                path: PathBuf::from("/m/a.wav"),
-                size_bytes: 5,
-                modified_at_ms: None,
-                content_hash: hash.clone(),
-                metadata: TrackMetadata::default(),
-                duration_ms: Some(1000),
-                sample_rate_hz: Some(8000),
-                channel_count: Some(1),
-                codec: None,
-            })
-            .unwrap();
+        let id = c.add(file("/m/a.wav"));
         (c, id, hash)
     }
 
@@ -343,16 +345,18 @@ mod tests {
             size_bytes: 2,
         };
         let feats = features();
-        c.save_analysis(&NewAnalysis {
-            track_id: &track,
-            cache_key: &key,
-            content_hash: &hash,
-            engine_version: "e",
-            feature_schema_version: "s",
-            configuration_json: "{}",
-            features: &feats,
-            artifacts: &[artifact.clone(), spectrogram.clone()],
-        })
+        c.save_analysis(
+            &track,
+            &NewAnalysis {
+                cache_key: &key,
+                content_hash: &hash,
+                engine_version: "e",
+                feature_schema_version: "s",
+                configuration_json: "{}",
+                features: &feats,
+                artifacts: &[artifact.clone(), spectrogram.clone()],
+            },
+        )
         .unwrap();
 
         let stored = c.analysis_for_track(&track).unwrap().unwrap();
@@ -372,7 +376,6 @@ mod tests {
         let key = ContentDigest::of_bytes(b"key").to_string();
         let feats = features();
         let new = NewAnalysis {
-            track_id: &track,
             cache_key: &key,
             content_hash: &hash,
             engine_version: "e",
@@ -381,8 +384,8 @@ mod tests {
             features: &feats,
             artifacts: &[],
         };
-        let a = c.save_analysis(&new).unwrap();
-        let b = c.save_analysis(&new).unwrap();
+        let a = c.save_analysis(&track, &new).unwrap();
+        let b = c.save_analysis(&track, &new).unwrap();
         assert_eq!(a, b);
     }
 

@@ -2,24 +2,25 @@
 
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::path::{Path, PathBuf};
+use std::io::Read;
+use std::path::Path;
 use std::sync::Mutex;
-use std::sync::atomic::AtomicBool;
-use std::time::UNIX_EPOCH;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
 use sonic_catalog::artifacts::{ArtifactKind, ArtifactStore};
 use sonic_catalog::{
-    Catalog, CatalogError, CollectionSummary, MembershipChange, NewAnalysis, NewAtlasSnapshot,
-    NewTrack, StoredAnalysis, TrackRecord,
+    Catalog, CatalogError, Claim, CollectionSummary, FileFacts, Finished, Job, MembershipChange,
+    NewAnalysis, NewAtlasSnapshot, Outcome, Seen, StoredAnalysis, TrackRecord,
 };
 use sonic_core::analysis::{self, AnalysisError, ENGINE_VERSION, FEATURE_SCHEMA_VERSION};
 use sonic_core::domain::{ContentDigest, cache_key};
 use sonic_core::dsp::spectral::SpectralConfig;
 use sonic_core::dsp::spectrogram::{self, Spectrogram};
 use sonic_core::dsp::waveform::{BASE_BUCKET_MS, WaveformEnvelope};
-use sonic_core::media::DecodedStream;
-use sonic_core::media::metadata::read_metadata;
+use sonic_core::media::MediaError;
+
+use crate::scan::{inspect, open_stream, stamp};
 
 /// Most buckets a single waveform request may return.
 pub const MAX_WAVEFORM_BUCKETS: usize = 8192;
@@ -33,6 +34,10 @@ pub enum RuntimeError {
     NotAFile,
     #[error("the file could not be read")]
     Io(#[from] std::io::Error),
+    #[error("the file changed while it was being read")]
+    Changed,
+    #[error("the file name cannot be stored")]
+    UnsupportedName,
     #[error(transparent)]
     Analysis(#[from] AnalysisError),
     #[error(transparent)]
@@ -53,6 +58,8 @@ impl RuntimeError {
         match self {
             Self::NotAFile => "library.not_a_file",
             Self::Io(_) => "library.io",
+            Self::Changed => "library.changed",
+            Self::UnsupportedName => "library.unsupported_name",
             Self::Analysis(e) => e.code(),
             Self::Catalog(e) => e.code(),
             Self::NotAnalyzed => "analysis.not_analyzed",
@@ -66,7 +73,11 @@ impl RuntimeError {
     pub fn recoverable(&self) -> bool {
         matches!(
             self,
-            Self::Io(_) | Self::ArtifactUnavailable | Self::Catalog(CatalogError::Database(_))
+            Self::Io(_)
+                | Self::Changed
+                | Self::ArtifactUnavailable
+                | Self::Catalog(CatalogError::Database(_))
+                | Self::Analysis(AnalysisError::Media(MediaError::Io(_)))
         )
     }
 }
@@ -126,7 +137,7 @@ impl LibraryService {
         Ok(Self::new(catalog, artifacts))
     }
 
-    fn catalog(&self) -> std::sync::MutexGuard<'_, Catalog> {
+    pub(crate) fn catalog(&self) -> std::sync::MutexGuard<'_, Catalog> {
         // A panic while holding the lock cannot leave SQLite half-written
         // (every write is a transaction), so a poisoned lock is safe to reuse.
         self.catalog
@@ -134,33 +145,56 @@ impl LibraryService {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Import one local file and analyze it. The file is only ever opened for
-    /// reading. Returns the catalog track id.
+    /// Import one local file and analyze it before returning. The file is only
+    /// ever opened for reading. Returns the catalog track id.
     ///
     /// # Errors
     ///
     /// Fails if the path is not a readable file, the media cannot be decoded,
     /// analysis is cancelled, or the catalog cannot be written.
     pub fn import_and_analyze(&self, path: &Path, cancelled: &AtomicBool) -> Result<String> {
-        let path: PathBuf = path.canonicalize().map_err(|_| RuntimeError::NotAFile)?;
-        let meta = std::fs::metadata(&path)?;
-        if !meta.is_file() {
-            return Err(RuntimeError::NotAFile);
+        let path = path.canonicalize().map_err(|_| RuntimeError::NotAFile)?;
+        let id = self.register(&path)?;
+        let claim = self.catalog().claim_job_for(&id)?;
+        if let Claim::Job(job) = claim
+            && let Err(e) = self.run_job(&job, cancelled)
+        {
+            let outcome = Outcome::Failed {
+                code: e.code(),
+                message: &e.to_string(),
+            };
+            self.catalog().end_job(&id, outcome)?;
+            return Err(e);
         }
-        let modified_at_ms = meta
-            .modified()
-            .ok()
-            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-            .and_then(|d| i64::try_from(d.as_millis()).ok());
+        Ok(id)
+    }
 
-        let content_hash = ContentDigest::of_reader(File::open(&path)?)?;
-        let metadata = read_metadata(File::open(&path)?);
-        let extension = path
-            .extension()
-            .map(|e| e.to_string_lossy().to_ascii_lowercase());
-        let mut stream = DecodedStream::open(Box::new(File::open(&path)?), extension.as_deref())
-            .map_err(AnalysisError::from)?;
+    /// Record one file as it is now and queue it if it needs measuring.
+    pub(crate) fn register(&self, path: &Path) -> Result<String> {
+        let file = Seen::File(Box::new(inspect(path)?));
+        let mut done = self.catalog().register(&[file], None)?;
+        Ok(done.track_ids.remove(0))
+    }
 
+    /// Measure the file of a claimed job and attach the result, reusing an
+    /// earlier measurement of identical bytes. Returns false if a newer version
+    /// of the file was catalogued meanwhile and the job was queued again.
+    pub(crate) fn run_job(&self, job: &Job, cancelled: &AtomicBool) -> Result<bool> {
+        let before = stamp(&job.path)?;
+        if before != (job.size_bytes, job.modified_at_ms) {
+            self.register(&job.path)?;
+            return Err(RuntimeError::Changed);
+        }
+        let reader = Cancellable {
+            inner: File::open(&job.path)?,
+            cancelled,
+        };
+        let content_hash = match ContentDigest::of_reader(reader) {
+            Err(_) if cancelled.load(Ordering::Relaxed) => {
+                return Err(AnalysisError::Cancelled.into());
+            }
+            other => other?,
+        };
         let config_json = canonical_config();
         let key = cache_key(
             &content_hash,
@@ -168,43 +202,68 @@ impl LibraryService {
             FEATURE_SCHEMA_VERSION,
             &config_json,
         );
+        if let Some((analysis_id, duration_ms)) = self.measured_before(&key)? {
+            let facts = FileFacts {
+                content_hash,
+                duration_ms,
+            };
+            let reused = Finished::Reused {
+                analysis_id: &analysis_id,
+            };
+            return Ok(self.catalog().complete_job(job, &facts, &reused)?);
+        }
 
-        let output = analysis::analyze(&mut stream, cancelled)?;
-        let waveform =
+        let output = analysis::analyze(&mut open_stream(&job.path)?, cancelled)?;
+        let waveform = output.waveform.to_bytes();
+        let spectrogram = output.spectrogram.to_bytes();
+        let artifacts = [
             self.artifacts
-                .write(ArtifactKind::Waveform, &key, &output.waveform.to_bytes())?;
-        let spectrogram = self.artifacts.write(
-            ArtifactKind::Spectrogram,
-            &key,
-            &output.spectrogram.to_bytes(),
-        )?;
-
-        let technical = &output.technical;
-        let duration_ms = (technical.duration_seconds * 1000.0).round();
-        let mut catalog = self.catalog();
-        let track_id = catalog.upsert_track(&NewTrack {
-            path,
-            size_bytes: meta.len(),
-            modified_at_ms,
-            content_hash: content_hash.clone(),
-            metadata,
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            duration_ms: Some(duration_ms as u64),
-            sample_rate_hz: Some(technical.sample_rate),
-            channel_count: Some(technical.channels),
-            codec: Some(technical.codec.clone()),
-        })?;
-        catalog.save_analysis(&NewAnalysis {
-            track_id: &track_id,
+                .write(ArtifactKind::Waveform, &key, &waveform)?,
+            self.artifacts
+                .write(ArtifactKind::Spectrogram, &key, &spectrogram)?,
+        ];
+        // The digest and the measurements must describe the same bytes.
+        if stamp(&job.path)? != before {
+            return Err(RuntimeError::Changed);
+        }
+        let new = NewAnalysis {
             cache_key: &key,
             content_hash: &content_hash,
             engine_version: output.engine_version,
             feature_schema_version: output.feature_schema_version,
             configuration_json: &config_json,
             features: &output.features,
-            artifacts: &[waveform, spectrogram],
-        })?;
-        Ok(track_id)
+            artifacts: &artifacts,
+        };
+        let facts = FileFacts {
+            content_hash: content_hash.clone(),
+            duration_ms: output.waveform.duration_ms(),
+        };
+        Ok(self
+            .catalog()
+            .complete_job(job, &facts, &Finished::New(&new))?)
+    }
+
+    /// An earlier run for this cache key whose artifacts are all still there,
+    /// and the duration it measured.
+    fn measured_before(&self, key: &str) -> Result<Option<(String, u64)>> {
+        let (id, paths) = {
+            let catalog = self.catalog();
+            let Some(id) = catalog.analysis_id_for_cache_key(key)? else {
+                return Ok(None);
+            };
+            let paths = catalog.artifact_paths(&id)?;
+            (id, paths)
+        };
+        if !paths.iter().all(|p| self.artifacts.exists(p)) {
+            return Ok(None);
+        }
+        let duration = paths
+            .iter()
+            .filter_map(|p| self.artifacts.read(p).ok())
+            .find_map(|bytes| WaveformEnvelope::from_bytes(&bytes).ok())
+            .map(|envelope| envelope.duration_ms());
+        Ok(duration.map(|d| (id, d)))
     }
 
     /// # Errors
@@ -504,6 +563,21 @@ impl LibraryService {
     }
 }
 
+/// Stops a long read once cancelled.
+struct Cancellable<'a, R> {
+    inner: R,
+    cancelled: &'a AtomicBool,
+}
+
+impl<R: Read> Read for Cancellable<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.cancelled.load(Ordering::Relaxed) {
+            return Err(std::io::Error::other("cancelled"));
+        }
+        self.inner.read(buf)
+    }
+}
+
 fn view(envelope: &WaveformEnvelope, target: usize) -> WaveformView {
     let level = envelope.level_for(target);
     let buckets = &envelope.levels[level];
@@ -560,6 +634,8 @@ fn digest_of(
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
     use super::*;
     use sonic_core::dsp::synth;
     use sonic_core::media::wav;

@@ -5,7 +5,9 @@ mod analysis;
 pub mod artifacts;
 mod atlas;
 mod collections;
+mod jobs;
 mod migrations;
+mod sources;
 mod tracks;
 
 use std::path::Path;
@@ -18,7 +20,9 @@ pub use atlas::{KEPT_SNAPSHOTS, NewAtlasSnapshot, SnapshotPoint, StoredAtlasSnap
 pub use collections::{
     CollectionSummary, MAX_BATCH, MAX_NAME_CHARS, MembershipChange, validate_name,
 };
-pub use tracks::{NewTrack, TrackRecord};
+pub use jobs::{Claim, FileFacts, Finished, Job, MAX_ATTEMPTS, Outcome, QueueCounts};
+pub use sources::{Registered, ScanPass, ScannedFile, Seen, Source};
+pub use tracks::TrackRecord;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CatalogError {

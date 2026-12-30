@@ -280,7 +280,7 @@ impl Catalog {
             .collect::<Vec<_>>()
             .join(", ");
         let mut stmt = self.conn.prepare(&format!(
-            "SELECT {columns} FROM collection_items i JOIN tracks t ON t.id = i.track_id
+            "SELECT {columns} FROM collection_items i JOIN track_list t ON t.id = i.track_id
              WHERE i.collection_id = ?1 ORDER BY t.title COLLATE NOCASE, t.id"
         ))?;
         let rows = stmt.query_map([id], track_from_row)?;
@@ -290,32 +290,14 @@ impl Catalog {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
-    use sonic_core::domain::ContentDigest;
-    use sonic_core::media::metadata::TrackMetadata;
-
     use super::*;
-    use crate::NewTrack;
+    use crate::sources::tests::file;
 
     fn with_tracks(titles: &[&str]) -> (Catalog, Vec<String>) {
         let mut c = Catalog::open_in_memory().unwrap();
         let ids = titles
             .iter()
-            .map(|t| {
-                c.upsert_track(&NewTrack {
-                    path: PathBuf::from(format!("/m/{t}.wav")),
-                    size_bytes: 1,
-                    modified_at_ms: None,
-                    content_hash: ContentDigest::of_bytes(t.as_bytes()),
-                    metadata: TrackMetadata::default(),
-                    duration_ms: Some(1000),
-                    sample_rate_hz: Some(8000),
-                    channel_count: Some(1),
-                    codec: None,
-                })
-                .unwrap()
-            })
+            .map(|t| c.add(file(&format!("/m/{t}.wav"))))
             .collect();
         (c, ids)
     }

@@ -164,13 +164,11 @@ impl Catalog {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
     use sonic_core::domain::{AudioFeature, ContentDigest};
-    use sonic_core::media::metadata::TrackMetadata;
 
     use super::*;
-    use crate::{NewAnalysis, NewTrack};
+    use crate::NewAnalysis;
+    use crate::sources::tests::file;
 
     /// A catalog with `n` analyzed tracks; returns (track id, analysis id) pairs.
     fn catalog(n: usize) -> (Catalog, Vec<(String, String)>) {
@@ -178,32 +176,22 @@ mod tests {
         let ids = (0..n)
             .map(|i| {
                 let hash = ContentDigest::of_bytes(format!("audio{i}").as_bytes());
-                let track = c
-                    .upsert_track(&NewTrack {
-                        path: PathBuf::from(format!("/m/{i}.wav")),
-                        size_bytes: 5,
-                        modified_at_ms: None,
-                        content_hash: hash.clone(),
-                        metadata: TrackMetadata::default(),
-                        duration_ms: Some(1000),
-                        sample_rate_hz: Some(8000),
-                        channel_count: Some(1),
-                        codec: None,
-                    })
-                    .unwrap();
+                let track = c.add(file(&format!("/m/{i}.wav")));
                 let key = ContentDigest::of_bytes(format!("key{i}").as_bytes()).to_string();
                 let features = [AudioFeature::scalar("rms_dbfs", -9.0, Some("dBFS"), "l/1")];
                 let analysis = c
-                    .save_analysis(&NewAnalysis {
-                        track_id: &track,
-                        cache_key: &key,
-                        content_hash: &hash,
-                        engine_version: "e",
-                        feature_schema_version: "s",
-                        configuration_json: "{}",
-                        features: &features,
-                        artifacts: &[],
-                    })
+                    .save_analysis(
+                        &track,
+                        &NewAnalysis {
+                            cache_key: &key,
+                            content_hash: &hash,
+                            engine_version: "e",
+                            feature_schema_version: "s",
+                            configuration_json: "{}",
+                            features: &features,
+                            artifacts: &[],
+                        },
+                    )
                     .unwrap();
                 (track, analysis)
             })
