@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Link } from "react-router";
 import type { PlaybackState } from "../../ipc/types";
 import { formatDuration } from "../../lib/format";
+import { NO_ARTIST } from "../../lib/tags";
 import { formatTimecode } from "../../visualizations/waveform/readout";
 import { player, usePlayback, usePosition } from "./playback";
 import "./playback.css";
@@ -97,7 +98,7 @@ export function PlaybackStrip() {
             {error.message}
           </p>
         ) : (
-          <p className="sm-player-artist">{track.artist ?? "Unknown artist"}</p>
+          <p className="sm-player-artist">{track.artist ?? NO_ARTIST}</p>
         )}
       </div>
 
