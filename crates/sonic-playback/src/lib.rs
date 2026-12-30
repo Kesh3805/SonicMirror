@@ -11,6 +11,8 @@
 
 mod actor;
 mod control;
+#[cfg(feature = "device")]
+mod device;
 mod feeder;
 mod mixer;
 mod ring;
@@ -18,6 +20,8 @@ mod state;
 
 pub use actor::{Actor, Command, Output, Player};
 pub use control::Control;
+#[cfg(feature = "device")]
+pub use device::DeviceOutput;
 pub use feeder::{Feeder, Passage, deck};
 pub use mixer::Mixer;
 pub use ring::{BLOCK_FRAMES, Frame, Shared};
