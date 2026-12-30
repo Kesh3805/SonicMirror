@@ -162,9 +162,11 @@
   border-color: transparent;
 }
 
+/* The last column always has room for a passage, so setting one does not move
+   the transport under the pointer. */
 @media (max-width: 1099px) {
   .sm-player[data-loaded] {
-    grid-template-columns: minmax(100px, 1fr) minmax(0, 2.4fr) auto;
+    grid-template-columns: minmax(100px, 1fr) minmax(0, 2.4fr) minmax(204px, auto);
   }
 
   .sm-player-volume {
