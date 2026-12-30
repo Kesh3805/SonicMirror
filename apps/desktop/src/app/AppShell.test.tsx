@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { routes } from "./App";
 
@@ -22,10 +22,13 @@ describe("AppShell", () => {
 
   it("marks only the open library view as current", async () => {
     renderAt("/library/albums");
-    const library = await screen.findByRole("link", { name: "Library" });
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+    const library = within(nav).getByRole("link", { name: "Library" });
     expect(library).not.toHaveAttribute("aria-current");
-    expect(screen.getByRole("link", { name: "Albums" })).toHaveAttribute("aria-current", "page");
-    const nav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(nav).getByRole("link", { name: "Albums" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
 
@@ -39,6 +42,16 @@ describe("AppShell", () => {
   it("redirects unknown library views to tracks", async () => {
     renderAt("/library/nonsense");
     expect(await screen.findByRole("heading", { level: 1, name: "Tracks" })).toBeInTheDocument();
+  });
+
+  it("names the view in the title and links back up the breadcrumb", async () => {
+    renderAt("/library/albums");
+    const crumbs = await screen.findByRole("navigation", { name: "Breadcrumb" });
+    expect(document.title).toBe("Albums · SonicMirror");
+    expect(within(crumbs).getByRole("link", { name: "Library" })).toHaveAttribute(
+      "href",
+      "/library",
+    );
   });
 
   it("shows the current location as a breadcrumb", async () => {
