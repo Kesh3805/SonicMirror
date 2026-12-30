@@ -106,3 +106,43 @@ fn lossless_codecs_reproduce_the_source_exactly() {
         assert!(max_err < 1e-6, "{name}: max sample error {max_err}");
     }
 }
+
+/// Seeking must land on the exact frame and decode to the same samples as
+/// playing through, or loops and A/B switches drift and pop.
+#[test]
+fn seeking_matches_continuous_decoding_in_every_codec() {
+    for &(name, _, _) in CASES {
+        let whole = decode_all(name);
+        let total = whole.len() / 2;
+        // Forwards, backwards, to the start, and near the end, always leaving
+        // from the middle of the track.
+        for target in [60_000, 5_000, 44_101, 0, 1, total - 700] {
+            let mut stream = open(name);
+            stream.seek(20_000).unwrap();
+            stream.next_block().unwrap().unwrap();
+            stream
+                .seek(target as u64)
+                .unwrap_or_else(|e| panic!("{name}: seek {target}: {e}"));
+            assert_eq!(stream.position(), target as u64, "{name}");
+            let mut tail = Vec::new();
+            while let Some(block) = stream.next_block().unwrap() {
+                tail.extend_from_slice(block.samples);
+            }
+            let expected = &whole[target * 2..];
+            assert_eq!(tail.len(), expected.len(), "{name}: length from {target}");
+            let max_err = expected
+                .iter()
+                .zip(&tail)
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0f32, f32::max);
+            // A one-frame slip of this signal is an error of 0.03. Lossy
+            // decoders carry state (such as AAC's noise generator) that need
+            // not repeat exactly, but stays far below that.
+            let lossy = matches!(name, "sine440.mp3" | "sine440.ogg" | "sine440_aac.m4a");
+            let limit = if lossy { 1e-3 } else { 1e-6 };
+            assert!(max_err < limit, "{name}: from {target}: error {max_err}");
+            assert_eq!(stream.position(), total as u64, "{name}: end position");
+            assert!(stream.is_finished() && stream.seek(0).is_err(), "{name}");
+        }
+    }
+}
