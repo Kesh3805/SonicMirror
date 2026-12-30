@@ -1,8 +1,8 @@
 /* Instrument lanes: a labelled scale gutter beside each plot, one shared
    time axis under the last lane, and a figure caption. No outer box. */
 .sm-lanes {
-  /* Fits a caps lane label beside right-aligned scale ticks. */
-  --sm-lane-gutter: 64px;
+  /* Fits a caps lane label beside right-aligned scale ticks ("FREQ", "10k"). */
+  --sm-lane-gutter: 72px;
   margin: 0;
   display: flex;
   flex-direction: column;
