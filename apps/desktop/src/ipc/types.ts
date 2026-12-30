@@ -189,3 +189,36 @@ export interface MembershipChange {
   /** Tracks already in (on add) or not in (on remove) the collection. */
   unchanged: number;
 }
+
+export type PlaybackStatus = "idle" | "loading" | "playing" | "paused" | "ended" | "error";
+
+/** A stretch of a track, in milliseconds. */
+export interface Passage {
+  startMs: number;
+  endMs: number;
+}
+
+/** Native playback state; `revision` moves on every change but the position. */
+export interface PlaybackState {
+  revision: number;
+  status: PlaybackStatus;
+  track: { id: string; title: string; artist: string | null } | null;
+  positionMs: number;
+  durationMs: number | null;
+  passage: Passage | null;
+  looping: boolean;
+  /** Slider position, 0 to 1. */
+  volume: number;
+  underruns: number;
+  error: ApplicationError | null;
+}
+
+export type PlaybackControl =
+  | { type: "play" }
+  | { type: "pause" }
+  | { type: "toggle" }
+  | { type: "stop" }
+  | { type: "seek"; positionMs: number }
+  | { type: "setPassage"; passage: Passage | null }
+  | { type: "setLooping"; looping: boolean }
+  | { type: "setVolume"; volume: number };
