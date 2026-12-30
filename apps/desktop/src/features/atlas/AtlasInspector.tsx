@@ -5,6 +5,7 @@ import { SkeletonRows } from "../../components/Skeleton";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { ipc } from "../../ipc/client";
 import type { AtlasNeighbour, AtlasPoint } from "../../ipc/types";
+import { NO_ARTIST } from "../../lib/tags";
 import { PlayButton } from "../playback/PlayButton";
 import type { Descriptor } from "./colorBy";
 import { dominantGroup, formatDistance } from "./neighbours";
@@ -52,7 +53,7 @@ export function AtlasInspector({
         </button>
       </div>
       <h2 className="sm-atlas-inspector-title">{point.title}</h2>
-      <p className="sm-atlas-inspector-artist">{point.artist ?? "Unknown artist"}</p>
+      <p className="sm-atlas-inspector-artist">{point.artist ?? NO_ARTIST}</p>
       {descriptor.key !== "uniform" && (
         <p className="sm-atlas-inspector-value">
           <span className="sm-atlas-label">{descriptor.label}</span>{" "}

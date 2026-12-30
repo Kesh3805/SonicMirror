@@ -12,6 +12,7 @@ import type {
   TrackRecord,
 } from "../../ipc/types";
 import { formatCount, formatNumber } from "../../lib/format";
+import { NO_ARTIST } from "../../lib/tags";
 import { formatDistance } from "../atlas/neighbours";
 import { UNAVAILABLE_REASONS } from "../observatory/featureCatalog";
 import { PlayButton } from "../playback/PlayButton";
@@ -138,7 +139,7 @@ function SideHeader({
             <h2 className="sm-compare-side-title">
               {title ?? <span className="sm-compare-note">Loading…</span>}
             </h2>
-            <p className="sm-compare-note">{artist ?? "Unknown artist"}</p>
+            <p className="sm-compare-note">{title && (artist ?? NO_ARTIST)}</p>
             {result && !result.analyzed && (
               <p className="sm-compare-note">Not analyzed yet.</p>
             )}

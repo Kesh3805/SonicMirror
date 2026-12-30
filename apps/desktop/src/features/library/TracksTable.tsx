@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { TagValue } from "../../components/TagValue";
 import type { TrackRecord } from "../../ipc/types";
 import { formatCodec, formatDuration } from "../../lib/format";
 import { PlayButton } from "../playback/PlayButton";
@@ -10,17 +11,6 @@ const STATUS_LABEL: Record<TrackRecord["availability"], string | null> = {
   unsupported: "Unsupported",
   corrupt: "Unreadable",
 };
-
-/** A tag value, or a muted dash that says the file had no such tag. */
-function TagCell({ value }: { value: string | null }) {
-  if (value) return <>{value}</>;
-  return (
-    <>
-      <span aria-hidden="true">—</span>
-      <span className="sm-visually-hidden">Not in file tags</span>
-    </>
-  );
-}
 
 /**
  * Dense catalog table (Redesign brief §4.3): 32px rows, caps headers, units
@@ -69,10 +59,10 @@ export function TracksTable({ tracks }: { tracks: TrackRecord[] }) {
                   </Link>
                 </td>
                 <td className="sm-muted sm-col-artist">
-                  <TagCell value={t.artist} />
+                  <TagValue value={t.artist} />
                 </td>
                 <td className="sm-muted sm-col-album">
-                  <TagCell value={t.album} />
+                  <TagValue value={t.album} />
                 </td>
                 <td className="sm-col-num sm-data">{formatDuration(t.durationMs)}</td>
                 <td className="sm-col-codec sm-data">{formatCodec(t.codec)}</td>
