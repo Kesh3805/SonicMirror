@@ -14,7 +14,7 @@ import { TagValue } from "../../components/TagValue";
 import { ipc } from "../../ipc/client";
 import type { AtlasPoint, AtlasSnapshot } from "../../ipc/types";
 import { formatCount, formatDate } from "../../lib/format";
-import { ImportButton, ImportStatus, useImportMusic } from "../library/importer";
+import { ImportActions, ImportStatus } from "../library/importer";
 import { AtlasCanvas } from "./AtlasCanvas";
 import { AtlasFilters } from "./AtlasFilters";
 import { AtlasInspector } from "./AtlasInspector";
@@ -40,7 +40,6 @@ import "./atlas.css";
 export function AtlasPage() {
   const tracks = useQuery({ queryKey: ["tracks"], queryFn: ipc.listTracks });
   const atlas = useQuery({ queryKey: ["atlas"], queryFn: ipc.getAtlas });
-  const importer = useImportMusic();
   const queryClient = useQueryClient();
   const refresh = useMutation({
     mutationFn: ipc.refreshAtlas,
@@ -73,8 +72,7 @@ export function AtlasPage() {
         )}
       </header>
 
-      <ImportStatus importer={importer} />
-      {importer.isError && <ErrorNotice error={importer.error} />}
+      <ImportStatus />
       {refresh.isError && <ErrorNotice error={refresh.error} onRetry={refreshMap} />}
 
       {atlas.isError ? (
@@ -92,7 +90,7 @@ export function AtlasPage() {
         <Unavailable
           snapshot={atlas.data}
           trackCount={tracks.data?.length}
-          action={<ImportButton importer={importer} />}
+          action={<ImportActions />}
         />
       )}
     </div>

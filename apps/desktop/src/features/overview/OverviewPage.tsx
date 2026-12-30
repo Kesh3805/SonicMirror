@@ -6,7 +6,7 @@ import { Skeleton } from "../../components/Skeleton";
 import { ipc } from "../../ipc/client";
 import type { TrackRecord } from "../../ipc/types";
 import { formatCount, formatDate, formatTotalDuration } from "../../lib/format";
-import { ImportButton, ImportStatus, useImportMusic } from "../library/importer";
+import { ImportActions, ImportStatus } from "../library/importer";
 import "./overview.css";
 
 const RECENT = 8;
@@ -73,7 +73,6 @@ function RecentAccessions({ tracks }: { tracks: TrackRecord[] }) {
 
 export function OverviewPage() {
   const tracks = useQuery({ queryKey: ["tracks"], queryFn: ipc.listTracks });
-  const importer = useImportMusic();
 
   return (
     <div className="sm-page">
@@ -82,11 +81,10 @@ export function OverviewPage() {
           <p className="sm-kicker">Your collection</p>
           <h1 className="sm-page-title">Overview</h1>
         </div>
-        <ImportButton importer={importer} />
+        <ImportActions />
       </header>
 
-      <ImportStatus importer={importer} />
-      {importer.isError && <ErrorNotice error={importer.error} />}
+      <ImportStatus />
 
       {/* Data wins over a failed background refresh; the error shows only when nothing is known. */}
       {tracks.data === undefined ? (

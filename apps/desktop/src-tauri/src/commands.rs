@@ -2,7 +2,6 @@
 //! operation; none exposes generic filesystem or database access.
 
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
 
 use serde::Serialize;
 use sonic_catalog::{CollectionSummary, MembershipChange, StoredAnalysis, TrackRecord};
@@ -10,14 +9,7 @@ use sonic_runtime::{
     AtlasNeighbour, AtlasSnapshot, LibraryService, RuntimeError, SpectrogramView, TrackComparison,
     WaveformView,
 };
-use tauri::{AppHandle, State};
-use tauri_plugin_dialog::DialogExt;
-
-/// Extensions offered in the import dialog. Content is still probed; the
-/// extension never decides the format.
-const AUDIO_EXTENSIONS: &[&str] = &[
-    "mp3", "flac", "wav", "wave", "ogg", "oga", "m4a", "mp4", "aif", "aiff",
-];
+use tauri::State;
 
 pub type Library = Arc<LibraryService>;
 
@@ -68,62 +60,6 @@ pub fn app_info() -> AppInfo {
         engine: sonic_core::analysis::ENGINE_VERSION,
         feature_schema: sonic_core::analysis::FEATURE_SCHEMA_VERSION,
     }
-}
-
-/// Outcome of importing one file.
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ImportOutcome {
-    /// File name only, never the full path.
-    pub file_name: String,
-    pub track_id: Option<String>,
-    pub error: Option<ApplicationError>,
-}
-
-/// Open the native file picker and import the chosen files. Paths come from
-/// the operating-system dialog, never from the webview. Returns an empty list
-/// when the user cancels.
-#[tauri::command]
-pub async fn library_import_files(
-    app: AppHandle,
-    library: State<'_, Library>,
-) -> CommandResult<Vec<ImportOutcome>> {
-    let library = Arc::clone(&library);
-    tauri::async_runtime::spawn_blocking(move || {
-        let Some(picked) = app
-            .dialog()
-            .file()
-            .set_title("Import music")
-            .add_filter("Audio", AUDIO_EXTENSIONS)
-            .blocking_pick_files()
-        else {
-            return Vec::new();
-        };
-        let cancelled = AtomicBool::new(false);
-        picked
-            .into_iter()
-            .filter_map(|p| p.into_path().ok())
-            .map(|path| {
-                let file_name = path
-                    .file_name()
-                    .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-                match library.import_and_analyze(&path, &cancelled) {
-                    Ok(id) => ImportOutcome {
-                        file_name,
-                        track_id: Some(id),
-                        error: None,
-                    },
-                    Err(e) => ImportOutcome {
-                        file_name,
-                        track_id: None,
-                        error: Some(e.into()),
-                    },
-                }
-            })
-            .collect()
-    })
-    .await
-    .map_err(ApplicationError::from)
 }
 
 #[tauri::command]
