@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { AtlasPoint } from "../../ipc/types";
 import { descriptor, domainOf } from "./colorBy";
 import {
@@ -39,6 +39,21 @@ export function AtlasFilters({ points, filter, onChange, onClose }: AtlasFilters
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const keys = RANGE_KEYS.filter((k) => points.some((p) => descriptor(k).read(p) !== null));
+
+  // The page around the map does not scroll, so the panel scrolls instead of
+  // running under the playback strip.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const page = panel?.closest("main");
+    if (!panel || !page) return;
+    const fit = () => {
+      const room = page.getBoundingClientRect().bottom - panel.getBoundingClientRect().top - 8;
+      panel.style.setProperty("--sm-filters-room", `${Math.max(room, 200)}px`);
+    };
+    fit();
+    addEventListener("resize", fit);
+    return () => removeEventListener("resize", fit);
+  }, []);
 
   useEffect(() => {
     panelRef.current?.querySelector<HTMLInputElement>("input")?.focus();

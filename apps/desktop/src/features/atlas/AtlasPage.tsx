@@ -277,12 +277,13 @@ function AtlasWorkspace({
         <StaleBanner snapshot={snapshot} onRefresh={onRefresh} refreshing={refreshing} />
       )}
       <p className="sm-atlas-coverage">
-        <span className="sm-data">{formatCount(points.length)}</span> of{" "}
-        <span className="sm-data">{formatCount(snapshot.total)}</span> tracks placed
+        <span className="sm-atlas-fact">
+          <span className="sm-data">{formatCount(points.length)}</span> of{" "}
+          <span className="sm-data">{formatCount(snapshot.total)}</span> tracks placed
+        </span>
         {filtered && (
-          <>
-            {" "}
-            · <span className="sm-data">{formatCount(visible.size)}</span> shown by filters
+          <span className="sm-atlas-fact">
+            <span className="sm-data">{formatCount(visible.size)}</span> shown by filters
             {unmeasured > 0 && (
               <>
                 {" "}
@@ -290,21 +291,18 @@ function AtlasWorkspace({
                 measurement)
               </>
             )}
-          </>
-        )}{" "}
+          </span>
+        )}
         {snapshot.createdAtMs !== null && (
-          <>
-            {" "}
-            · mapped{" "}
+          <span className="sm-atlas-fact">
+            mapped{" "}
             <time className="sm-data" dateTime={new Date(snapshot.createdAtMs).toISOString()}>
               {formatDate(snapshot.createdAtMs, { time: true })}
             </time>
-          </>
-        )}{" "}
-        ·{" "}
-        <span className="sm-data">
-          {snapshot.vectorVersion} · {snapshot.projectionVersion}
-        </span>
+          </span>
+        )}
+        <span className="sm-atlas-fact sm-data">{snapshot.vectorVersion}</span>
+        <span className="sm-atlas-fact sm-data">{snapshot.projectionVersion}</span>
       </p>
       <Exclusions snapshot={snapshot} />
 
