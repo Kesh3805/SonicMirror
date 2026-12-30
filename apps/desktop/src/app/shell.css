@@ -41,7 +41,8 @@
   align-items: center;
   gap: var(--sm-space-2);
   min-width: 0;
-  padding-inline: var(--sm-space-6) var(--sm-space-4);
+  /* Starts on the same edge as the page content. */
+  padding-inline: var(--sm-content-padding);
   font-size: var(--sm-type-small);
   color: var(--sm-muted);
   white-space: nowrap;
@@ -124,6 +125,26 @@
   padding: var(--sm-space-3) var(--sm-space-2) var(--sm-space-1);
 }
 
+/* First Tab stop: hidden until it has keyboard focus. */
+.sm-skip {
+  position: fixed;
+  top: var(--sm-space-1);
+  left: var(--sm-space-1);
+  z-index: var(--sm-z-tooltip);
+  padding: var(--sm-space-2) var(--sm-space-3);
+  border: var(--sm-line) solid var(--sm-rule);
+  background: var(--sm-raised);
+  font-size: var(--sm-type-small);
+}
+
+.sm-skip:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.sm-main:focus {
+  outline: none;
+}
+
 .sm-main {
   overflow-y: auto;
   min-height: 0;
@@ -148,7 +169,6 @@
   }
 
   .sm-brand-text,
-  .sm-nav-label,
   .sm-rail-foot {
     position: absolute;
     width: 1px;
@@ -161,5 +181,33 @@
   .sm-nav-link {
     justify-content: center;
     padding-inline: 0;
+  }
+}
+
+/* Compact rail: each icon's label becomes its tooltip, on hover or focus. It is
+   fixed so the scrolling rail does not clip it, and keeps its row's position. */
+@media (max-width: 1199px) {
+  .sm-nav-label {
+    position: fixed;
+    left: calc(var(--sm-sidebar-compact) + var(--sm-space-1));
+    z-index: var(--sm-z-tooltip);
+    padding: var(--sm-space-1) var(--sm-space-2);
+    border: var(--sm-line) solid var(--sm-rule);
+    border-radius: var(--sm-radius-small);
+    background: var(--sm-raised);
+    color: var(--sm-ink);
+    font-size: var(--sm-type-label);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sm-nav-link:hover .sm-nav-label {
+    opacity: 1;
+    transition: opacity var(--sm-duration-fast) var(--sm-ease) 400ms;
+  }
+
+  .sm-nav-link:focus-visible .sm-nav-label {
+    opacity: 1;
   }
 }

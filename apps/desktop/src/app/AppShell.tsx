@@ -1,18 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftRight, Library, Orbit, PanelsTopLeft, Settings } from "lucide-react";
-import { Fragment } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { Fragment, useEffect } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { collectionKeys } from "../features/collections/names";
+import { LIBRARY_VIEWS } from "../features/library/views";
 import { PlaybackStrip } from "../features/playback/PlaybackStrip";
 import { ipc } from "../ipc/client";
 import { formatCount } from "../lib/format";
 import "./shell.css";
-
-const LIBRARY_VIEWS = [
-  { to: "/library/tracks", label: "Tracks" },
-  { to: "/library/albums", label: "Albums" },
-  { to: "/library/artists", label: "Artists" },
-  { to: "/library/collections", label: "Collections" },
-] as const;
 
 const SECTIONS: Record<string, string> = {
   overview: "Overview",
@@ -32,20 +27,34 @@ function Mark() {
   );
 }
 
-function useBreadcrumb(pathname: string): string[] {
-  const [section = "", child] = pathname.split("/").filter(Boolean);
+interface Crumb {
+  label: string;
+  to: string;
+}
+
+function useBreadcrumb(pathname: string): Crumb[] {
+  const [section = "", child, item] = pathname.split("/").filter(Boolean);
   const isTrack = section === "tracks" && Boolean(child);
-  // Reads the same cached query the Observatory uses; no extra request.
+  const isCollection = section === "library" && child === "collections" && Boolean(item);
+  // Both read the query their page already uses; no extra request.
   const track = useQuery({
     queryKey: ["track", child],
     queryFn: () => ipc.getTrack(child ?? ""),
     enabled: isTrack,
   });
-  const base = SECTIONS[section];
-  if (!base) return [];
-  if (isTrack) return [base, track.data?.title ?? "Track"];
+  const collection = useQuery({
+    queryKey: collectionKeys.one(item ?? ""),
+    queryFn: () => ipc.getCollection(item ?? ""),
+    enabled: isCollection,
+  });
+  const label = SECTIONS[section];
+  if (!label) return [];
+  const base = { label, to: section === "tracks" ? "/library/tracks" : `/${section}` };
+  if (isTrack) return [base, { label: track.data?.title ?? "Track", to: pathname }];
   const view = LIBRARY_VIEWS.find((v) => v.to === `/${section}/${child}`);
-  return view ? [base, view.label] : [base];
+  if (!view) return [base];
+  if (!isCollection) return [base, view];
+  return [base, view, { label: collection.data?.name ?? "Collection", to: pathname }];
 }
 
 /** Rail foot: the real local track count, omitted until it is known. */
@@ -69,9 +78,17 @@ export function AppShell() {
   const { pathname } = useLocation();
   const inLibrary = pathname.startsWith("/library");
   const crumbs = useBreadcrumb(pathname);
+  const current = crumbs.at(-1)?.label;
+
+  useEffect(() => {
+    document.title = current ? `${current} · SonicMirror` : "SonicMirror";
+  }, [current]);
 
   return (
     <div className="sm-shell">
+      <a className="sm-skip" href="#main">
+        Skip to content
+      </a>
       <header className="sm-topbar">
         <span className="sm-brand">
           <Mark />
@@ -79,13 +96,17 @@ export function AppShell() {
         </span>
         <nav className="sm-breadcrumb" aria-label="Breadcrumb">
           {crumbs.map((c, i) => (
-            <Fragment key={`${i}-${c}`}>
+            <Fragment key={c.to}>
               {i > 0 && (
                 <span className="sm-breadcrumb-sep" aria-hidden="true">
                   /
                 </span>
               )}
-              <span aria-current={i === crumbs.length - 1 ? "page" : undefined}>{c}</span>
+              {i === crumbs.length - 1 ? (
+                <span aria-current="page">{c.label}</span>
+              ) : (
+                <Link to={c.to}>{c.label}</Link>
+              )}
             </Fragment>
           ))}
         </nav>
@@ -129,7 +150,7 @@ export function AppShell() {
           <LibraryStatus />
         </nav>
 
-        <main className="sm-main" id="main">
+        <main className="sm-main" id="main" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
