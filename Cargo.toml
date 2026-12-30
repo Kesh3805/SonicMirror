@@ -4,6 +4,7 @@ members = [
     "crates/sonic-core",
     "crates/sonic-catalog",
     "crates/sonic-runtime",
+    "crates/sonic-playback",
     "apps/desktop/src-tauri",
 ]
 
@@ -18,6 +19,7 @@ rust-version = "1.90"
 sonic-core = { path = "crates/sonic-core" }
 sonic-catalog = { path = "crates/sonic-catalog" }
 sonic-runtime = { path = "crates/sonic-runtime" }
+sonic-playback = { path = "crates/sonic-playback" }
 
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }

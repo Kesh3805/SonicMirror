@@ -1,0 +1,281 @@
+//! The feeder and mixer driven offline, frame by frame, with no device.
+
+mod common;
+
+use std::sync::Arc;
+
+use assert_no_alloc::{AllocDisabler, assert_no_alloc};
+use common::{FIXTURES, RATE, Scratch, fixture, largest_step};
+use sonic_playback::{Feeder, Frame, Mixer, Passage, Shared, deck};
+
+// Aborts the test if anything allocates inside `assert_no_alloc`.
+#[global_allocator]
+static ALLOCATOR: AllocDisabler = AllocDisabler;
+
+/// Largest step a 5 ms fade of a full-scale signal may take at 48 kHz.
+const FADE_STEP: f32 = 1.0 / 240.0;
+/// 16-bit quantization, on both ends of a step.
+const EPS: f32 = 1e-4;
+
+struct Rig {
+    feeder: Feeder,
+    mixer: Mixer,
+    shared: Arc<Shared>,
+}
+
+impl Rig {
+    fn new() -> Self {
+        let shared = Arc::new(Shared::default());
+        let (feeder, mixer) = deck(RATE, &shared);
+        shared.set_playing(true);
+        Self {
+            feeder,
+            mixer,
+            shared,
+        }
+    }
+
+    /// Render without feeding, as if the decode thread were stalled.
+    fn starve(&mut self, frames: usize) -> Vec<Frame> {
+        let mut out = vec![[0.0; 2]; frames];
+        // Uneven sizes, as real devices ask for.
+        for part in out.chunks_mut(441) {
+            assert_no_alloc(|| self.mixer.render(part));
+        }
+        out
+    }
+
+    fn render(&mut self, frames: usize) -> Vec<Frame> {
+        let mut out = Vec::with_capacity(frames);
+        while out.len() < frames {
+            self.feeder.fill(64).unwrap();
+            out.extend(self.starve((frames - out.len()).min(480)));
+        }
+        out
+    }
+
+    fn position(&self) -> Option<u64> {
+        self.shared.position(self.feeder.generation())
+    }
+
+    fn ended(&self) -> bool {
+        self.shared.has_ended(self.feeder.generation())
+    }
+}
+
+#[test]
+fn plays_every_sample_unchanged_after_the_opening_fade() {
+    let dir = Scratch::new("exact");
+    #[allow(clippy::cast_precision_loss)]
+    let ramp: Vec<f32> = (0..48_000).map(|i| i as f32 / 96_000.0).collect();
+    let mut rig = Rig::new();
+    rig.feeder.load(&dir.wav("ramp.wav", &ramp, RATE)).unwrap();
+    let out = rig.render(40_000);
+    for (i, frame) in out.iter().enumerate().skip(240) {
+        assert!((frame[0] - ramp[i]).abs() < EPS, "frame {i}: {}", frame[0]);
+        assert!((frame[0] - frame[1]).abs() < f32::EPSILON);
+    }
+    assert_eq!(rig.position(), Some(40_000));
+    assert_eq!(rig.shared.clock(), 40_000);
+    assert_eq!(rig.shared.underruns(), 0);
+}
+
+#[test]
+fn every_length_plays_to_its_exact_end() {
+    let dir = Scratch::new("ends");
+    // Around block boundaries, shorter than the priming queue, and one frame.
+    for frames in [1, 255, 256, 257, 2048, 2049, 10_240, 12_345] {
+        let mut rig = Rig::new();
+        rig.feeder.load(&dir.level("a.wav", 0.25, frames)).unwrap();
+        rig.render(frames + 2_000);
+        assert!(rig.ended(), "{frames} frames never ended");
+        assert_eq!(rig.position(), Some(frames as u64));
+        assert_eq!(
+            rig.shared.underruns(),
+            0,
+            "{frames}: the end is no underrun"
+        );
+        assert!(rig.shared.silent());
+    }
+}
+
+#[test]
+fn a_new_track_is_never_mixed_with_the_old_one() {
+    let dir = Scratch::new("stale");
+    let a = dir.level("a.wav", 0.5, 96_000);
+    let b = dir.level("b.wav", -0.25, 96_000);
+    let mut rig = Rig::new();
+    rig.feeder.load(&a).unwrap();
+    rig.render(10_000);
+    rig.feeder.load(&b).unwrap();
+    let out = rig.render(10_000);
+    // The old track fades within 5 ms and never comes back.
+    let last_a = out.iter().rposition(|f| f[0] > EPS).unwrap();
+    assert!(last_a <= 241, "old audio still heard at frame {last_a}");
+    assert!((out[1_000][0] + 0.25).abs() < EPS);
+    assert!(largest_step(&out) < FADE_STEP + EPS);
+}
+
+#[test]
+fn rapid_changes_never_click_or_leak() {
+    let dir = Scratch::new("storm");
+    let paths = [
+        dir.level("a.wav", 0.8, 96_000),
+        dir.level("b.wav", -0.8, 96_000),
+        dir.level("c.wav", 0.3, 96_000),
+    ];
+    let mut rig = Rig::new();
+    let mut out = Vec::new();
+    // Fixed pseudo-random sequence of loads, seeks, pauses and stalls.
+    let mut x: u32 = 0x2545_F491;
+    let mut roll = |n: u32| {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        x % n
+    };
+    rig.feeder.load(&paths[0]).unwrap();
+    for _ in 0..600 {
+        match roll(6) {
+            0 | 1 => {
+                rig.feeder.load(&paths[roll(3) as usize]).unwrap();
+            }
+            2 => rig.feeder.seek(u64::from(roll(90_000))).unwrap(),
+            3 => rig.shared.set_playing(roll(3) > 0),
+            4 => out.extend(rig.starve(roll(3_000) as usize)),
+            _ => {}
+        }
+        out.extend(rig.render(roll(900) as usize));
+    }
+    assert!(largest_step(&out) < 0.8 * FADE_STEP + EPS);
+
+    // Whatever came before, the last request is what plays.
+    rig.shared.set_playing(true);
+    rig.feeder.load(&paths[2]).unwrap();
+    let settled = rig.render(4_000);
+    assert!((settled[3_999][0] - 0.3).abs() < EPS);
+}
+
+#[test]
+fn pausing_holds_the_position_and_resumes_where_it_left() {
+    let dir = Scratch::new("pause");
+    let mut rig = Rig::new();
+    rig.feeder.load(&dir.level("a.wav", 0.5, 96_000)).unwrap();
+    rig.render(10_000);
+    rig.shared.set_playing(false);
+    let fading = rig.render(1_000);
+    assert!(fading[999][0].abs() < f32::EPSILON && rig.shared.silent());
+    let held = rig.position().unwrap();
+    assert!((10_000..=10_241).contains(&held), "{held}");
+    rig.render(5_000);
+    assert_eq!(rig.position(), Some(held));
+    rig.shared.set_playing(true);
+    rig.render(1_000);
+    assert_eq!(rig.position(), Some(held + 1_000));
+}
+
+#[test]
+fn a_passage_loops_on_the_exact_frame() {
+    let dir = Scratch::new("loop");
+    #[allow(clippy::cast_precision_loss)]
+    let ramp: Vec<f32> = (0..48_000).map(|i| i as f32 / 96_000.0).collect();
+    let mut rig = Rig::new();
+    rig.feeder.load(&dir.wav("ramp.wav", &ramp, RATE)).unwrap();
+    rig.feeder.set_looping(true);
+    let passage = Passage {
+        start: 10_000,
+        end: 13_333,
+    };
+    rig.feeder.set_passage(Some(passage), 10_000).unwrap();
+    let out = rig.render(20_000);
+    assert!(!rig.ended());
+    assert_eq!(rig.shared.underruns(), 0);
+    // Away from the 3 ms edges, frame n is exactly the source at its place.
+    for (n, frame) in out.iter().enumerate() {
+        let at = n % 3_333;
+        if n > 400 && (144..3_333 - 144).contains(&at) {
+            assert!(
+                (frame[0] - ramp[10_000 + at]).abs() < EPS,
+                "frame {n}: {}",
+                frame[0]
+            );
+        }
+    }
+    // The seam fades instead of stepping from 0.139 back to 0.104.
+    assert!(largest_step(&out[400..]) < 0.002);
+}
+
+#[test]
+fn a_passage_without_a_loop_stops_at_its_end() {
+    let dir = Scratch::new("range");
+    let mut rig = Rig::new();
+    rig.feeder.load(&dir.level("a.wav", 0.5, 96_000)).unwrap();
+    let passage = Passage {
+        start: 1_000,
+        end: 5_000,
+    };
+    // A start outside the passage is pulled inside it.
+    rig.feeder.set_passage(Some(passage), 90_000).unwrap();
+    rig.render(3_000);
+    assert!(rig.ended());
+    rig.feeder.set_passage(Some(passage), 0).unwrap();
+    rig.render(6_000);
+    assert!(rig.ended());
+    assert_eq!(rig.position(), Some(5_000));
+}
+
+#[test]
+fn whole_tracks_loop_through_a_reopened_file() {
+    let mut rig = Rig::new();
+    // MP4 cannot seek back once finished, so this covers reopening.
+    rig.feeder.load(&fixture("sine440_alac.m4a")).unwrap();
+    rig.feeder.set_looping(true);
+    rig.render(250_000); // 2 s track, 5.2 s of output
+    assert!(!rig.ended());
+    assert_eq!(rig.position(), Some(250_000 - 2 * 96_000));
+}
+
+#[test]
+fn running_dry_fades_counts_once_and_recovers() {
+    let dir = Scratch::new("dry");
+    let mut rig = Rig::new();
+    rig.feeder.load(&dir.level("a.wav", 0.5, 200_000)).unwrap();
+    let mut out = rig.render(5_000);
+    out.extend(rig.starve(60_000)); // more than a full ring
+    assert_eq!(rig.shared.underruns(), 1);
+    assert!(out.last().unwrap()[0].abs() < f32::EPSILON);
+    let before = rig.position().unwrap();
+    out.extend(rig.render(5_000));
+    assert_eq!(rig.position(), Some(before + 5_000), "no audio is skipped");
+    assert!(largest_step(&out) < 0.5 * FADE_STEP + EPS);
+}
+
+#[test]
+fn volume_changes_glide() {
+    let dir = Scratch::new("volume");
+    let mut rig = Rig::new();
+    rig.feeder.load(&dir.level("a.wav", 0.5, 96_000)).unwrap();
+    rig.render(1_000);
+    rig.shared.set_volume(0.0);
+    let out = rig.render(2_000);
+    assert!(largest_step(&out) < 0.5 / 960.0 + EPS);
+    assert!(out[1_999][0].abs() < f32::EPSILON);
+}
+
+/// The fixtures are a 440 Hz sine at 0.5: at 48 kHz it never moves more than
+/// 0.029 per frame, so a click at a seek would stand out.
+#[test]
+fn sweeping_across_every_codec_is_clean() {
+    let mut rig = Rig::new();
+    let mut out = Vec::new();
+    for round in 0..4u64 {
+        for (i, name) in FIXTURES.iter().enumerate() {
+            rig.feeder.load(&fixture(name)).unwrap();
+            rig.feeder.seek(round * 17_001 + i as u64 * 911).unwrap();
+            out.extend(rig.render(1_500));
+        }
+    }
+    let step = largest_step(&out);
+    assert!(step < 0.032, "step {step}");
+    assert_eq!(rig.shared.underruns(), 0);
+}
