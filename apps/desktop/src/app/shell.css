@@ -130,28 +130,6 @@
   min-width: 0;
 }
 
-.sm-page {
-  max-width: var(--sm-content-max);
-  padding: var(--sm-content-padding);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sm-space-8);
-}
-
-.sm-page-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sm-space-2);
-}
-
-/* Header with a title block on the left and actions on the right. */
-.sm-page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--sm-space-6);
-}
-
 @media (max-width: 1199px) {
   .sm-brand {
     width: var(--sm-sidebar-compact);
