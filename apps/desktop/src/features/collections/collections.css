@@ -1,50 +1,25 @@
 /* Collections (PDS §7). Logical groups: membership only, files untouched. */
 
-.sm-collections-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--sm-space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* The list: the whole row opens the collection, through the one link in it. */
+.sm-collection-row {
+  position: relative;
 }
 
-.sm-collection-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sm-space-1);
-  height: 100%;
-  padding: var(--sm-space-4);
-  border: var(--sm-line) solid var(--sm-rule);
-  background: var(--sm-raised);
-  color: var(--sm-ink);
-  text-decoration: none;
+.sm-collection-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
-.sm-collection-card:hover {
-  background: var(--sm-hover);
+.sm-table .sm-collection-changed {
+  width: 136px;
+  text-align: right;
 }
 
-.sm-collection-card:focus-visible {
-  outline: var(--sm-focus-width) solid var(--sm-focus);
-  outline-offset: var(--sm-focus-offset);
-}
-
-.sm-collection-cover {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  margin-bottom: var(--sm-space-2);
-  background: var(--sm-inset);
+.sm-table td.sm-collection-changed {
   color: var(--sm-muted);
 }
 
-.sm-collection-name {
-  font-weight: var(--sm-weight-medium);
-  overflow-wrap: anywhere;
-}
-
-.sm-collection-count,
 .sm-collection-note {
   font-size: var(--sm-type-label);
   color: var(--sm-muted);

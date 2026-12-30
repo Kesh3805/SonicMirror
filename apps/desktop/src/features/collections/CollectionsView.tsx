@@ -1,19 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { ListMusic } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { SkeletonRows } from "../../components/Skeleton";
 import { ipc } from "../../ipc/client";
-import { formatCount } from "../../lib/format";
+import { formatCount, formatDate } from "../../lib/format";
 import { LibraryHeader } from "../library/LibraryHeader";
 import { NameDialog } from "./NameDialog";
 import { useCreateCollection } from "./mutations";
 import { collectionKeys } from "./names";
+import "../library/library.css";
 import "./collections.css";
 
-/** Library › Collections (PDS §7): a grid of named collections and their sizes. */
+/** Library › Collections (PDS §7): named collections in the Library table (brief A21). */
 export function CollectionsView() {
   const collections = useQuery({ queryKey: collectionKeys.all, queryFn: ipc.listCollections });
   const [creating, setCreating] = useState(false);
@@ -40,28 +40,45 @@ export function CollectionsView() {
       {collections.isError ? (
         <ErrorNotice error={collections.error} onRetry={() => void collections.refetch()} />
       ) : collections.isPending ? (
-        <SkeletonRows rows={3} rowHeight={72} />
+        <SkeletonRows rows={6} rowHeight={32} />
       ) : collections.data.length === 0 ? (
         <EmptyState title="No collections yet." size="section">
           Collections group tracks without moving or copying files. Start an empty one, or save
           a selection from the Atlas.
         </EmptyState>
       ) : (
-        <ul className="sm-collections-grid">
-          {collections.data.map((c) => (
-            <li key={c.id}>
-              <Link className="sm-collection-card" to={`/library/collections/${c.id}`}>
-                <span className="sm-collection-cover" aria-hidden="true">
-                  <ListMusic size={24} />
-                </span>
-                <span className="sm-collection-name">{c.name}</span>
-                <span className="sm-collection-count sm-data">
-                  {formatCount(c.trackCount)} {c.trackCount === 1 ? "track" : "tracks"}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="sm-table-frame">
+          <table className="sm-table">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" className="sm-col-num">
+                  Tracks
+                </th>
+                <th scope="col" className="sm-collection-changed">
+                  Changed
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {collections.data.map((c) => (
+                <tr key={c.id} className="sm-collection-row">
+                  <td>
+                    <Link
+                      to={`/library/collections/${c.id}`}
+                      className="sm-track-link sm-collection-link"
+                      title={c.name}
+                    >
+                      {c.name}
+                    </Link>
+                  </td>
+                  <td className="sm-col-num sm-data">{formatCount(c.trackCount)}</td>
+                  <td className="sm-collection-changed sm-data">{formatDate(c.updatedAtMs)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {creating && (
