@@ -77,6 +77,14 @@
   background: var(--sm-hover);
 }
 
+.sm-col-play {
+  width: 40px;
+}
+
+.sm-table td.sm-col-play {
+  padding: 0;
+}
+
 .sm-col-artist,
 .sm-col-album {
   width: 22%;
