@@ -204,46 +204,13 @@
   margin-top: var(--sm-space-2);
 }
 
-/* Picker dialog. */
-.sm-compare-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: start center;
-  padding: 10vh var(--sm-space-4) var(--sm-space-4);
-  background: var(--sm-overlay);
-}
-
-.sm-compare-picker {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sm-space-3);
-  width: min(480px, 100%);
-  max-height: 70vh;
-  padding: var(--sm-space-4);
-  background: var(--sm-raised);
-  border: var(--sm-line) solid var(--sm-rule);
-  box-shadow: var(--sm-shadow-float);
-}
-
-.sm-compare-picker-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.sm-compare-picker-title {
-  font-family: var(--sm-font-display);
-  font-size: var(--sm-type-section);
-  font-weight: var(--sm-weight-regular);
-}
-
+/* Picker list, inside the shared dialog. */
 .sm-compare-picker-list {
   margin: 0;
   padding: 0;
   list-style: none;
   overflow-y: auto;
+  min-height: 0;
 }
 
 .sm-compare-picker-row {
