@@ -115,6 +115,18 @@ describe("PlaybackStrip", () => {
     expect(control).toHaveBeenCalledTimes(1);
   });
 
+  it("ignores Space while a modal is open, wherever focus is", () => {
+    act(() => accept(loaded));
+    show(
+      <>
+        <div role="dialog" aria-modal="true" aria-label="Rename" />
+        <PlaybackStrip />
+      </>,
+    );
+    fireEvent.keyDown(document.body, { code: "Space" });
+    expect(control).not.toHaveBeenCalled();
+  });
+
   it("announces changes of state and reports errors", () => {
     show(<PlaybackStrip />);
     act(() => accept({ ...loaded, status: "playing" }));
