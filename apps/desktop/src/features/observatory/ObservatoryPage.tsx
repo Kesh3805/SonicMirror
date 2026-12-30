@@ -7,11 +7,11 @@ import { Skeleton } from "../../components/Skeleton";
 import { ipc } from "../../ipc/client";
 import type { TrackRecord } from "../../ipc/types";
 import { THIN, formatChannels, formatCodec, formatDuration, formatSampleRate } from "../../lib/format";
-import { SpectrogramLane } from "../../visualizations/spectrogram/SpectrogramLane";
-import { WaveformCanvas } from "../../visualizations/waveform/WaveformCanvas";
+import { PlayButton } from "../playback/PlayButton";
 import { buildHeadline } from "./headline";
 import { MeasurementGrid } from "./MeasurementGrid";
 import { ProvenanceChain } from "./ProvenanceChain";
+import { PlayableSpectrogram, PlayableWaveform } from "./PlayableLanes";
 import "./observatory.css";
 
 const WAVEFORM_BUCKETS = 1600;
@@ -98,6 +98,7 @@ export function ObservatoryPage() {
         <h1 className="sm-obs-title">{t.title}</h1>
         <Credits track={t} />
         <div className="sm-obs-actions">
+          <PlayButton trackId={t.id} title={t.title} />
           <Link className="sm-button sm-button-secondary" to={`/compare?a=${t.id}`}>
             Compare
           </Link>
@@ -141,14 +142,15 @@ export function ObservatoryPage() {
               Signal
             </h2>
             {waveform.data ? (
-              <WaveformCanvas view={waveform.data} />
+              <PlayableWaveform trackId={t.id} view={waveform.data} />
             ) : waveform.isError ? (
               <ErrorNotice error={waveform.error} onRetry={() => void waveform.refetch()} />
             ) : (
               <Skeleton height={176} />
             )}
             {spectrogram.data ? (
-              <SpectrogramLane
+              <PlayableSpectrogram
+                trackId={t.id}
                 view={spectrogram.data}
                 trackDurationMs={waveform.data?.durationMs ?? spectrogram.data.durationMs}
               />
