@@ -7,7 +7,13 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+[features]
+# The audio-device backend. Off by default so the deterministic mixer and
+# transport tests build on machines without audio development libraries.
+device = ["dep:cpal"]
+
 [dependencies]
+cpal = { version = "0.18.2", optional = true }
 rtrb = "0.4.1"
 serde.workspace = true
 sonic-core.workspace = true
@@ -15,6 +21,10 @@ thiserror.workspace = true
 
 [lints]
 workspace = true
+
+[[example]]
+name = "latency"
+required-features = ["device"]
 
 [dev-dependencies]
 assert_no_alloc = "1.1.2"
