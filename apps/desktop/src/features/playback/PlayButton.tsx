@@ -11,10 +11,13 @@ export function PlayButton({
   trackId,
   title,
   variant = "text",
+  unavailable = null,
 }: {
   trackId: string;
   title: string;
   variant?: "text" | "icon";
+  /** Why the file cannot be played, if it cannot. */
+  unavailable?: string | null | undefined;
 }) {
   const state = usePlayback();
   const loaded = state.track?.id === trackId;
@@ -31,7 +34,9 @@ export function PlayButton({
       }
       data-running={running || undefined}
       aria-label={`${label} ${title}`}
-      disabled={!isNativeRuntime()}
+      // A loaded track keeps its control, so it can still be paused.
+      disabled={!isNativeRuntime() || (Boolean(unavailable) && !loaded)}
+      title={unavailable ?? undefined}
       onClick={() => (loaded ? player.toggle() : player.play(trackId))}
     >
       <Icon size={variant === "icon" ? 14 : 16} aria-hidden="true" />

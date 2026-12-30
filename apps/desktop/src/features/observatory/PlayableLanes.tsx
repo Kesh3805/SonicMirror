@@ -6,14 +6,14 @@ import { player, usePlayback, usePosition } from "../playback/playback";
 
 /** The signal lanes tied to playback. Kept apart from the page so the playhead
  *  can move every frame without re-rendering the measurements. */
-function useLane(trackId: string) {
+function useLane(trackId: string, playable: boolean) {
   const state = usePlayback();
   const position = usePosition();
   const loaded = state.track?.id === trackId;
   return {
     positionMs: loaded ? position : undefined,
     passage: loaded ? state.passage : null,
-    onPlayFrom: isNativeRuntime()
+    onPlayFrom: isNativeRuntime() && playable
       ? (positionMs: number) =>
           player.play(trackId, {
             positionMs,
@@ -24,8 +24,17 @@ function useLane(trackId: string) {
   };
 }
 
-export function PlayableWaveform({ trackId, view }: { trackId: string; view: WaveformView }) {
-  const lane = useLane(trackId);
+export function PlayableWaveform({
+  trackId,
+  view,
+  playable = true,
+}: {
+  trackId: string;
+  view: WaveformView;
+  /** False when the source file is gone; the measurements still show. */
+  playable?: boolean;
+}) {
+  const lane = useLane(trackId, playable);
   return (
     <WaveformCanvas
       view={view}
@@ -43,12 +52,14 @@ export function PlayableSpectrogram({
   trackId,
   view,
   trackDurationMs,
+  playable = true,
 }: {
   trackId: string;
   view: SpectrogramView;
   trackDurationMs: number;
+  playable?: boolean;
 }) {
-  const { positionMs, onPlayFrom } = useLane(trackId);
+  const { positionMs, onPlayFrom } = useLane(trackId, playable);
   return (
     <SpectrogramLane
       view={view}

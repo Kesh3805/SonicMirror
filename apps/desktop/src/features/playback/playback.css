@@ -157,6 +157,7 @@
 }
 
 .sm-play-icon:disabled {
+  color: var(--sm-rule-strong);
   background: none;
   border-color: transparent;
 }

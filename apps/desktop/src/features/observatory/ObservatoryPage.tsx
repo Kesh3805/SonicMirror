@@ -6,6 +6,7 @@ import { ErrorNotice } from "../../components/ErrorNotice";
 import { Skeleton } from "../../components/Skeleton";
 import { ipc } from "../../ipc/client";
 import type { TrackRecord } from "../../ipc/types";
+import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { THIN, formatChannels, formatCodec, formatDuration, formatSampleRate } from "../../lib/format";
 import { PlayButton } from "../playback/PlayButton";
 import { buildHeadline } from "./headline";
@@ -89,6 +90,7 @@ export function ObservatoryPage() {
   }
 
   const t = track.data;
+  const unavailable = AVAILABILITY_LABEL[t.availability];
   const headline = analysis.data ? buildHeadline(analysis.data.features) : null;
 
   return (
@@ -98,12 +100,15 @@ export function ObservatoryPage() {
         <h1 className="sm-obs-title">{t.title}</h1>
         <Credits track={t} />
         <div className="sm-obs-actions">
-          <PlayButton trackId={t.id} title={t.title} />
+          <PlayButton trackId={t.id} title={t.title} unavailable={unavailable} />
           <Link className="sm-button sm-button-secondary" to={`/compare?a=${t.id}`}>
             Compare
           </Link>
           <AddToCollection trackId={t.id} title={t.title} />
         </div>
+        {unavailable && (
+          <p className="sm-page-subtitle">{unavailable}. This track cannot be played.</p>
+        )}
       </header>
 
       <div className="sm-obs-lead">
@@ -142,7 +147,11 @@ export function ObservatoryPage() {
               Signal
             </h2>
             {waveform.data ? (
-              <PlayableWaveform trackId={t.id} view={waveform.data} />
+              <PlayableWaveform
+                trackId={t.id}
+                view={waveform.data}
+                playable={unavailable === null}
+              />
             ) : waveform.isError ? (
               <ErrorNotice error={waveform.error} onRetry={() => void waveform.refetch()} />
             ) : (
@@ -152,6 +161,7 @@ export function ObservatoryPage() {
               <PlayableSpectrogram
                 trackId={t.id}
                 view={spectrogram.data}
+                playable={unavailable === null}
                 trackDurationMs={waveform.data?.durationMs ?? spectrogram.data.durationMs}
               />
             ) : spectrogram.isError ? (

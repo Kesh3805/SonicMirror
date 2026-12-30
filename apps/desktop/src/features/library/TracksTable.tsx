@@ -1,16 +1,9 @@
 import { Link } from "react-router";
 import { TagValue } from "../../components/TagValue";
 import type { TrackRecord } from "../../ipc/types";
+import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { formatCodec, formatDuration } from "../../lib/format";
 import { PlayButton } from "../playback/PlayButton";
-
-const STATUS_LABEL: Record<TrackRecord["availability"], string | null> = {
-  available: null,
-  missing: "File missing",
-  inaccessible: "Not accessible",
-  unsupported: "Unsupported",
-  corrupt: "Unreadable",
-};
 
 /**
  * Dense catalog table (Redesign brief §4.3): 32px rows, caps headers, units
@@ -47,11 +40,11 @@ export function TracksTable({ tracks }: { tracks: TrackRecord[] }) {
         </thead>
         <tbody>
           {tracks.map((t) => {
-            const status = STATUS_LABEL[t.availability];
+            const status = AVAILABILITY_LABEL[t.availability];
             return (
               <tr key={t.id} data-availability={t.availability}>
                 <td className="sm-col-play">
-                  <PlayButton trackId={t.id} title={t.title} variant="icon" />
+                  <PlayButton trackId={t.id} title={t.title} variant="icon" unavailable={status} />
                 </td>
                 <td>
                   <Link to={`/tracks/${t.id}`} className="sm-track-link">
