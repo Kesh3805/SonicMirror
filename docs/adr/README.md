@@ -12,9 +12,10 @@ a change of direction is a new ADR that supersedes the old one.
 | [004](0004-sqlite-and-artifact-cache.md) | SQLite catalog and external artifact cache | Accepted |
 | [005](0005-streaming-decoding.md) | Streaming audio decoding and processing | Accepted |
 | [006](0006-content-addressed-cache.md) | Content-addressed analysis caching | Accepted |
+| [007](0007-background-import-and-analysis.md) | Persistent background import and analysis | Accepted |
 | [009](0009-versioned-feature-schema.md) | Versioned acoustic feature schema | Accepted |
 | [010](0010-exact-similarity-pca-baseline.md) | Exact similarity and PCA baseline | Accepted |
 | [013](0013-read-only-media.md) | Read-only original media policy | Accepted |
 | [016](0016-native-playback.md) | Native playback on cpal in its own crate | Accepted |
 
-ADRs 007, 008, 011, 012, 014 and 015 from the PRD are pending.
+ADRs 008, 011, 012, 014 and 015 from the PRD are pending.

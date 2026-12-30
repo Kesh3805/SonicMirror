@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Folder import: choose a folder and its audio files are listed and playable within moments,
+  while analysis continues in the background. Progress can be paused, resumed or cancelled,
+  survives closing the app, and picks up where it stopped after a crash. Unreadable files are
+  named, failed tracks say why and can be tried again, and importing the same folder again
+  finds new, changed and deleted files. See ADR-007. Catalog schema version 4.
 - Native playback: play a track from the Library, Observatory, Atlas inspector or Compare.
   In the Observatory, click the waveform or spectrogram to play from that point, or drag
   across the waveform to loop a passage (Enter, `[` and `]` from the keyboard). The strip
