@@ -86,7 +86,7 @@
   margin: 0;
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 719px) {
   .sm-setting {
     grid-template-columns: minmax(0, 1fr);
   }
