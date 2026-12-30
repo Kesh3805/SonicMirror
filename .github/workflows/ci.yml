@@ -33,9 +33,9 @@ jobs:
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy (engine crates)
-        run: cargo clippy -p sonic-core -p sonic-catalog -p sonic-runtime --all-targets
+        run: cargo clippy -p sonic-core -p sonic-catalog -p sonic-runtime -p sonic-playback --all-targets
       - name: Test (engine crates)
-        run: cargo test -p sonic-core -p sonic-catalog -p sonic-runtime
+        run: cargo test -p sonic-core -p sonic-catalog -p sonic-runtime -p sonic-playback
 
   frontend:
     name: Frontend
@@ -75,7 +75,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Clippy (desktop)
-        run: cargo clippy -p sonicmirror-desktop --all-targets
+        run: cargo clippy -p sonicmirror-desktop -p sonic-playback --features sonic-playback/device --all-targets
 
   audit:
     name: Dependency audit
