@@ -69,8 +69,11 @@
 }
 
 .sm-compare-reason {
-  display: block;
   font-family: var(--sm-font-ui);
+}
+
+span.sm-compare-reason {
+  display: block;
 }
 
 .sm-compare-empty {
@@ -124,7 +127,7 @@
 
 .sm-compare-share-track {
   height: 8px;
-  background: var(--sm-inset);
+  background: var(--sm-rule-quiet);
 }
 
 .sm-compare-share-bar {
@@ -172,6 +175,16 @@
   border-bottom-color: var(--sm-rule);
 }
 
+/* A and B stay named while a long table scrolls. */
+.sm-compare-table:not(.sm-compare-subtable) > thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--sm-z-sticky);
+  background: var(--sm-paper);
+  /* Collapsed borders do not travel with a sticky cell. */
+  box-shadow: inset 0 calc(var(--sm-line) * -1) 0 var(--sm-rule);
+}
+
 .sm-compare-table tbody th {
   font-weight: var(--sm-weight-regular);
 }
@@ -179,6 +192,10 @@
 .sm-compare-table .sm-compare-num {
   text-align: right;
   font-size: var(--sm-type-num);
+}
+
+.sm-compare-table thead .sm-compare-num {
+  font-size: var(--sm-type-annotation);
 }
 
 .sm-compare-group th {
