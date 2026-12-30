@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { TrackRecord } from "../../ipc/types";
 import { formatCodec, formatDuration } from "../../lib/format";
+import { PlayButton } from "../playback/PlayButton";
 
 const STATUS_LABEL: Record<TrackRecord["availability"], string | null> = {
   available: null,
@@ -33,6 +34,9 @@ export function TracksTable({ tracks }: { tracks: TrackRecord[] }) {
         <caption className="sm-visually-hidden">{tracks.length} tracks</caption>
         <thead>
           <tr>
+            <th scope="col" className="sm-col-play">
+              <span className="sm-visually-hidden">Play</span>
+            </th>
             <th scope="col">Title</th>
             <th scope="col" className="sm-col-artist">
               Artist
@@ -56,6 +60,9 @@ export function TracksTable({ tracks }: { tracks: TrackRecord[] }) {
             const status = STATUS_LABEL[t.availability];
             return (
               <tr key={t.id} data-availability={t.availability}>
+                <td className="sm-col-play">
+                  <PlayButton trackId={t.id} title={t.title} variant="icon" />
+                </td>
                 <td>
                   <Link to={`/tracks/${t.id}`} className="sm-track-link">
                     {t.title}
