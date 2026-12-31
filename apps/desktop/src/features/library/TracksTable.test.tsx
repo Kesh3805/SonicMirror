@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import type { TrackRecord } from "../../ipc/types";
@@ -27,9 +28,11 @@ const base: TrackRecord = {
 
 function renderTable(tracks: TrackRecord[]) {
   render(
-    <MemoryRouter>
-      <TracksTable tracks={tracks} />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <TracksTable tracks={tracks} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

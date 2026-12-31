@@ -5,7 +5,8 @@ import { TagValue } from "../../components/TagValue";
 import type { TrackRecord } from "../../ipc/types";
 import { formatCount, formatTotalDuration } from "../../lib/format";
 import { type Album, groupAlbums, groupArtists, totalDuration } from "./groups";
-import { TracksTable } from "./TracksTable";
+import { DiscStrip } from "./DiscStrip";
+import { TrackBrowser } from "./TrackBrowser";
 
 const count = (n: number, one: string) => `${formatCount(n)} ${n === 1 ? one : `${one}s`}`;
 const open = (view: string, key: string) => `/library/${view}?open=${encodeURIComponent(key)}`;
@@ -32,6 +33,9 @@ function AlbumTable({ albums }: { albums: Album[] }) {
             <th scope="col" className="sm-group-artist">
               Artist
             </th>
+            <th scope="col" className="sm-group-discs">
+              <span className="sm-visually-hidden">Its tracks as discs</span>
+            </th>
             <th scope="col" className="sm-col-num">
               Year
             </th>
@@ -39,7 +43,7 @@ function AlbumTable({ albums }: { albums: Album[] }) {
               Tracks
             </th>
             <th scope="col" className="sm-group-total">
-              Dur
+              Length
             </th>
           </tr>
         </thead>
@@ -54,9 +58,12 @@ function AlbumTable({ albums }: { albums: Album[] }) {
               <td className="sm-muted sm-group-artist">
                 <TagValue value={a.artist} />
               </td>
-              <td className="sm-col-num sm-data">{a.year ?? ""}</td>
-              <td className="sm-col-num sm-data">{formatCount(a.tracks.length)}</td>
-              <td className="sm-group-total sm-data">{formatTotalDuration(totalDuration(a.tracks))}</td>
+              <td className="sm-group-discs">
+                <DiscStrip tracks={a.tracks} />
+              </td>
+              <td className="sm-col-num">{a.year ?? ""}</td>
+              <td className="sm-col-num">{formatCount(a.tracks.length)}</td>
+              <td className="sm-group-total">{formatTotalDuration(totalDuration(a.tracks))}</td>
             </tr>
           ))}
         </tbody>
@@ -68,11 +75,13 @@ function AlbumTable({ albums }: { albums: Album[] }) {
 function GroupHead({ title, to, back, facts }: { title: string; to: string; back: string; facts: string[] }) {
   return (
     <div className="sm-group-head">
-      <p className="sm-kicker">
-        <Link to={to}>{back}</Link>
+      <p>
+        <Link to={to} className="sm-back">
+          {back}
+        </Link>
       </p>
       <h2 className="sm-group-title">{title}</h2>
-      <p className="sm-count-line sm-data">{facts.join(" · ")}</p>
+      <p className="sm-count-line">{facts.join(", ")}</p>
     </div>
   );
 }
@@ -113,7 +122,7 @@ export function AlbumsView({ tracks }: { tracks: TrackRecord[] }) {
             formatTotalDuration(totalDuration(album.tracks)),
           ]}
         />
-        <TracksTable tracks={album.tracks} />
+        <TrackBrowser tracks={album.tracks} ordered />
       </>
     );
   }
@@ -150,7 +159,7 @@ export function ArtistsView({ tracks }: { tracks: TrackRecord[] }) {
             formatTotalDuration(totalDuration(artist.tracks)),
           ]}
         />
-        <TracksTable tracks={artist.tracks} />
+        <TrackBrowser tracks={artist.tracks} />
       </>
     );
   }
@@ -173,6 +182,9 @@ export function ArtistsView({ tracks }: { tracks: TrackRecord[] }) {
           <thead>
             <tr>
               <th scope="col">Artist</th>
+              <th scope="col" className="sm-group-discs">
+                <span className="sm-visually-hidden">Their tracks as discs</span>
+              </th>
               <th scope="col" className="sm-col-num">
                 Albums
               </th>
@@ -180,7 +192,7 @@ export function ArtistsView({ tracks }: { tracks: TrackRecord[] }) {
                 Tracks
               </th>
               <th scope="col" className="sm-group-total">
-                Dur
+                Length
               </th>
             </tr>
           </thead>
@@ -196,9 +208,12 @@ export function ArtistsView({ tracks }: { tracks: TrackRecord[] }) {
                     {a.name}
                   </Link>
                 </td>
-                <td className="sm-col-num sm-data">{formatCount(a.albums.length)}</td>
-                <td className="sm-col-num sm-data">{formatCount(a.tracks.length)}</td>
-                <td className="sm-group-total sm-data">
+                <td className="sm-group-discs">
+                  <DiscStrip tracks={a.tracks} />
+                </td>
+                <td className="sm-col-num">{formatCount(a.albums.length)}</td>
+                <td className="sm-col-num">{formatCount(a.tracks.length)}</td>
+                <td className="sm-group-total">
                   {formatTotalDuration(totalDuration(a.tracks))}
                 </td>
               </tr>

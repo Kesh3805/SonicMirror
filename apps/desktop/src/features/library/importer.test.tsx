@@ -64,18 +64,18 @@ describe("ImportStatus", () => {
   it("shows progress but announces only the phase", () => {
     renderStatus();
     tell({ scan: { folder: "Music", files: 12 } });
-    expect(panel()).toHaveTextContent("Looking through Music · 12 audio files found");
+    expect(panel()).toHaveTextContent("Looking through Music: 12 audio files found");
     expect(screen.getByRole("status")).toHaveTextContent(/^Looking for audio files\.$/);
     tell({ lastScan: report, jobs: { ...QUIET.jobs, queued: 4, running: 1 } });
-    expect(panel()).toHaveTextContent("Analyzing · 5 tracks to go");
+    expect(panel()).toHaveTextContent("Analyzing: 5 tracks to go");
     expect(screen.getByRole("status")).toHaveTextContent(/^Analyzing tracks\.$/);
   });
 
   it("names the quick first pass while it runs", () => {
     renderStatus();
     tell({ jobs: { ...QUIET.jobs, queued: 40, unscouted: 12 } });
-    expect(panel()).toHaveTextContent("Quick first pass · 12 tracks to go");
-    expect(panel()).toHaveTextContent("Analyzing · 40 tracks to go");
+    expect(panel()).toHaveTextContent("Quick first pass: 12 tracks to go");
+    expect(panel()).toHaveTextContent("Analyzing: 40 tracks to go");
   });
 
   it("pauses, resumes and cancels", async () => {
