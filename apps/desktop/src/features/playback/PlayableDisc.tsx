@@ -18,13 +18,13 @@ export function trackLook(trackId: string): Look {
 export function PlayableDisc({
   track,
 }: {
-  track: Pick<TrackRecord, "id" | "title" | "analysisState" | "availability">;
+  track: Pick<TrackRecord, "id" | "title" | "measured" | "availability">;
 }) {
   return (
     <div className="sm-playable">
       <Disc
         trackId={track.id}
-        analyzed={track.analysisState === "ready"}
+        analyzed={track.measured}
         look={() => trackLook(track.id)}
       />
       <PlayButton

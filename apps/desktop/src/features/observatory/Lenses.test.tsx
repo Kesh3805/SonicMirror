@@ -18,6 +18,7 @@ const track = (over: Partial<TrackRecord>) =>
     analysisState: "queued",
     textureCoverage: "none",
     pulseAvailable: false,
+    measured: false,
     ...over,
   }) as TrackRecord;
 
@@ -43,7 +44,7 @@ describe("Lenses", () => {
   });
 
   it("tells a missing pulse from a missing measurement", () => {
-    render(<Lenses track={track({ analysisState: "ready", textureCoverage: "full" })} />);
+    render(<Lenses track={track({ analysisState: "queued", measured: true, textureCoverage: "full" })} />);
     expect(value("Pulse")).toBe("No steady pulse found");
   });
 });

@@ -38,6 +38,8 @@ export interface TrackRecord {
   pulseAvailable: boolean;
 }
 
+  /** It has full measurements, even while newer ones are being made. */
+  measured: boolean;
 /** The quick first pass: texture measured from a few excerpts only. */
 export interface TrackPreview {
   version: string;

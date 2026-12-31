@@ -48,10 +48,10 @@ export function CompareDisc({
   return (
     <div className="sm-compare-disc" aria-hidden="true">
       {a !== null && a !== b && (
-        <Disc key={`a${a}`} trackId={a} analyzed={left?.analysisState === "ready"} look={() => look(-1)} />
+        <Disc key={`a${a}`} trackId={a} analyzed={left?.measured ?? false} look={() => look(-1)} />
       )}
       {b !== null && a !== b && (
-        <Disc key={`b${b}`} trackId={b} analyzed={right?.analysisState === "ready"} look={() => look(1)} />
+        <Disc key={`b${b}`} trackId={b} analyzed={right?.measured ?? false} look={() => look(1)} />
       )}
       {(a === null || b === null || a === b) && <span className="sm-disc" data-state="none" />}
       <span className="sm-compare-axis" data-end="start">

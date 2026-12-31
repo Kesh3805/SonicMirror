@@ -39,12 +39,15 @@ pub struct TrackRecord {
     pub texture_coverage: String,
     /// A steady pulse was found, so there is a tempo.
     pub pulse_available: bool,
+    /// It has full measurements, even while newer ones are being made.
+    pub measured: bool,
 }
 
 pub(crate) const TRACK_COLUMNS: &str = "id, title, artist_display, album_display, genre, release_year, \
      duration_ms, sample_rate_hz, channel_count, codec, availability, path_display, \
      content_hash, created_at_ms, analysis_state, analysis_error, \
-     album_artist, disc_number, track_number, texture_coverage, pulse_available";
+     album_artist, disc_number, track_number, texture_coverage, pulse_available, \
+     measured";
 
 pub(crate) fn track_from_row(row: &Row<'_>) -> rusqlite::Result<TrackRecord> {
     Ok(TrackRecord {
@@ -71,6 +74,7 @@ pub(crate) fn track_from_row(row: &Row<'_>) -> rusqlite::Result<TrackRecord> {
         track_number: row.get(18)?,
         texture_coverage: row.get(19)?,
         pulse_available: row.get(20)?,
+        measured: row.get(21)?,
     })
 }
 

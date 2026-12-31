@@ -418,6 +418,11 @@ pub(crate) mod tests {
         assert_eq!((counts.queued, counts.unscouted), (1, 0));
         let kept = c.analysis_for_track(&old).unwrap().unwrap();
         assert_eq!(kept.feature_schema_version, "features/0.3.0");
+        let track = c.track(&old).unwrap();
+        assert_eq!(
+            (track.analysis_state.as_str(), track.measured),
+            ("queued", true)
+        );
     }
 
     #[test]
