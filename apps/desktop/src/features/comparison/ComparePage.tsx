@@ -216,7 +216,7 @@ function DifferenceCell({ m }: { m: ComparisonMeasurement }) {
   const d = formatDifference(m);
   if (d) return <td className="sm-compare-num">{joinUnit(d)}</td>;
   if (Array.isArray(m.difference)) {
-    return <td className="sm-compare-num sm-compare-reason">per coefficient below</td>;
+    return <td className="sm-compare-num sm-compare-reason">value by value below</td>;
   }
   return (
     <td className="sm-compare-num sm-compare-reason">
@@ -231,28 +231,27 @@ function VectorDetails({ m }: { m: ComparisonMeasurement }) {
   const d = Array.isArray(m.difference) ? m.difference : null;
   const n = Math.max(l?.length ?? 0, r?.length ?? 0);
   if (n === 0) return null;
+  const info = infoFor(m.featureKey);
   const cell = (v: number | undefined, signed = false) =>
     v === undefined ? "—" : `${signed && v > 0 ? "+" : ""}${formatNumber(v, 2)}`;
   return (
     <tr className="sm-compare-vector">
       <td colSpan={4}>
         <details>
-          <summary>{infoFor(m.featureKey).label} by coefficient</summary>
+          <summary>{info.label}, value by value</summary>
           <table className="sm-compare-table sm-compare-subtable">
             <thead>
               <tr>
-                <th scope="col">Coefficient</th>
-                <th scope="col">A</th>
-                <th scope="col">B</th>
-                <th scope="col">B − A</th>
+                <th scope="col">{info.components ? "Region" : "Coefficient"}</th>
+                <th scope="col" className="sm-compare-num">A</th>
+                <th scope="col" className="sm-compare-num">B</th>
+                <th scope="col" className="sm-compare-num">B − A</th>
               </tr>
             </thead>
             <tbody>
               {Array.from({ length: n }, (_, i) => (
                 <tr key={i}>
-                  <th scope="row">
-                    c{i}
-                  </th>
+                  <th scope="row">{info.components?.[i] ?? `c${i}`}</th>
                   <td className="sm-compare-num">{cell(l?.[i])}</td>
                   <td className="sm-compare-num">{cell(r?.[i])}</td>
                   <td className="sm-compare-num">{cell(d?.[i], true)}</td>

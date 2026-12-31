@@ -59,6 +59,40 @@ describe("MeasurementGrid", () => {
     expect(screen.getByText("kHz")).toBeInTheDocument();
   });
 
+  it("states the assumed playback level of values that depend on it", () => {
+    const sone: AudioFeature = {
+      key: "loudness_n5",
+      value: 46.43,
+      unit: "sone",
+      status: "valid",
+      algorithmVersion: "zwicker/1.0.0",
+      conditions: "free field, frontal; full-scale sine = 100 dB SPL",
+    };
+    render(<MeasurementGrid features={[sone]} />);
+    expect(screen.getByText("46.4")).toBeInTheDocument();
+    expect(screen.getByText("at an assumed playback level")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Method for Loudness/ }));
+    expect(screen.getByText(/assumes free field, frontal/)).toBeInTheDocument();
+  });
+
+  it("names the parts of a vector and shows shares in percent", () => {
+    const base = { status: "valid", algorithmVersion: "x/1" } as const;
+    const contrast = [30, 25, 20, 15, 10, 5, 2];
+    render(
+      <MeasurementGrid
+        features={[
+          { ...base, key: "spectral_contrast_mean", value: contrast, unit: "dB" },
+          { ...base, key: "harmonic_energy_ratio", value: 0.734, unit: "ratio" },
+        ]}
+      />,
+    );
+    expect(screen.getByText("73")).toBeInTheDocument();
+    expect(screen.getByText("octave bands")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Method for Spectral contrast" }));
+    expect(screen.getByRole("row", { name: "0.8–1.6 kHz 15.00" })).toBeInTheDocument();
+    expect(screen.getByText("in dB")).toBeInTheDocument();
+  });
+
   it("labels tempo as an estimate with its confidence", () => {
     render(<MeasurementGrid features={features} />);
     expect(screen.getByText("120")).toBeInTheDocument();

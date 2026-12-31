@@ -16,7 +16,14 @@ export function countFeatures(analysis: StoredAnalysis): FeatureCounts {
 }
 
 /** Where the numbers came from, built only from stored fields. */
-export function ProvenanceChain({ analysis }: { analysis: StoredAnalysis | null }) {
+export function ProvenanceChain({
+  analysis,
+  currentSchema,
+}: {
+  analysis: StoredAnalysis | null;
+  /** What this version of the app measures. */
+  currentSchema?: string | undefined;
+}) {
   if (!analysis) {
     return (
       <ol className="sm-provenance" aria-label="Analysis provenance">
@@ -34,7 +41,9 @@ export function ProvenanceChain({ analysis }: { analysis: StoredAnalysis | null 
   if (counts.unavailable > 0) steps.push({ label: `${counts.unavailable} unavailable` });
   if (counts.failed > 0) steps.push({ label: `${counts.failed} failed`, tone: "danger" });
 
-  return (
+  const outdated = currentSchema !== undefined && currentSchema !== analysis.featureSchemaVersion;
+
+  const chain = (
     <ol className="sm-provenance" aria-label="Analysis provenance">
       {steps.map((step, i) => (
         <Fragment key={step.label}>
@@ -49,5 +58,15 @@ export function ProvenanceChain({ analysis }: { analysis: StoredAnalysis | null 
         </Fragment>
       ))}
     </ol>
+  );
+  if (!outdated) return chain;
+  return (
+    <>
+      {chain}
+      <p className="sm-muted">
+        Measured by another version of SonicMirror. Import its folder again to measure it with this
+        one.
+      </p>
+    </>
   );
 }
