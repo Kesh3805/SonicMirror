@@ -152,7 +152,7 @@
   flex-direction: column;
   gap: var(--sm-space-3);
   min-width: 0;
-  padding: 0 0 var(--sm-space-4) var(--sm-space-6);
+  padding: 0 var(--sm-space-4) var(--sm-space-4) var(--sm-space-6);
   overflow-y: auto;
   scrollbar-width: thin;
 }
