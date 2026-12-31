@@ -22,5 +22,6 @@ a change of direction is a new ADR that supersedes the old one.
 | [019](0019-alignment.md) | Alignment evidence and gated subtraction | Accepted |
 | [020](0020-band-monitor.md) | Band monitor and playback under load | Accepted |
 | [021](0021-hearing-and-separation.md) | Hearing models and derived separation | Accepted |
+| [022](0022-temporal-lanes.md) | Streams over time and what is read from them | Accepted |
 
 ADRs 008, 011, 012, 014 and 015 from the PRD are pending.
