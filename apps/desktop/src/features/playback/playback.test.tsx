@@ -113,7 +113,7 @@ describe("PlaybackStrip", () => {
 
     // The badge stays even when nothing is loaded: the next track is filtered too.
     act(() => accept({ ...IDLE, revision: 9, band: "low" }));
-    expect(screen.getByRole("button", { name: /Hearing LOW only/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Hearing Low only/ })).toBeInTheDocument();
     fireEvent.keyDown(document.body, { key: "0" });
     expect(control).toHaveBeenLastCalledWith({ type: "setBand", band: "full" });
   });

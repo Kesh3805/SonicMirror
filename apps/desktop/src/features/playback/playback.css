@@ -75,6 +75,7 @@
 
 .sm-player-transport {
   flex: 3 1 260px;
+  min-width: min-content;
 }
 
 .sm-player-side {
@@ -94,8 +95,10 @@
   text-align: right;
 }
 
+/* In a narrow window the title gives way first. */
 .sm-player-seek {
   flex: 1;
+  min-width: 72px;
 }
 
 .sm-player-passage {
@@ -114,7 +117,7 @@
 
 @media (max-width: 1099px) {
   .sm-player-volume {
-    width: 80px;
+    width: 72px;
   }
 }
 
@@ -167,26 +170,31 @@
   flex: none;
 }
 
-.sm-player-band-select,
-.sm-player-band-badge {
+.sm-player-band-select {
+  width: 7rem;
   height: var(--sm-control);
+  padding-inline: var(--sm-space-3);
+  border: 0;
+  border-radius: var(--sm-radius-round);
+  background: transparent;
+  color: var(--sm-muted);
   font-size: var(--sm-type-label);
 }
 
-.sm-player-band-select {
-  max-width: 6.5rem;
-  border: 0;
-  background: transparent;
-  color: var(--sm-muted);
+.sm-player-band-select:hover {
+  background: var(--sm-selected);
+  color: var(--sm-ink);
 }
 
-/* Inverted, so filtered sound is never mistaken for the recording. */
+/* Solid ink, so filtered sound is never mistaken for the recording. */
 .sm-player-band-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sm-space-1);
-  padding-inline: var(--sm-space-2);
-  border: 0;
-  background: var(--sm-ink);
-  color: var(--sm-paper);
+  padding-inline: var(--sm-space-3);
+  font-size: var(--sm-type-label);
+  white-space: nowrap;
+}
+
+@media (max-width: 1099px) {
+  .sm-player-band-select {
+    width: 6.25rem;
+  }
 }

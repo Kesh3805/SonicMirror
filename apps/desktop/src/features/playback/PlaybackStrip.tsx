@@ -39,7 +39,7 @@ const BANDS: [Band, string][] = [
   ["high", "High, above 4 kHz"],
 ];
 
-const BAND_BADGE = { low: "LOW only", mid: "MID only", high: "HIGH only" } as const;
+const BAND_BADGE = { low: "Low only", mid: "Mid only", high: "High only" } as const;
 
 /** `0` returns to the full range from anywhere but a text field. */
 function useFullRangeKey(enabled: boolean) {
@@ -79,7 +79,7 @@ function BandMonitor({ band }: { band: Band }) {
       ) : (
         <button
           type="button"
-          className="sm-player-band-badge sm-data"
+          className="sm-button sm-button-primary sm-player-band-badge"
           aria-label={`Hearing ${BAND_BADGE[band]}. Return to the full range`}
           title="Return to the full range (0)"
           onClick={() => player.setBand("full")}
