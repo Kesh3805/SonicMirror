@@ -8,7 +8,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::analysis::AnalysisError;
 use crate::dsp::fold::to_stereo;
@@ -20,6 +20,14 @@ use crate::media::DecodedStream;
 /// Highest true peak a matched recording may reach. The margin covers
 /// resampling to the output device.
 pub const CEILING_DBTP: f64 = -1.0;
+
+/// A stretch of a timeline.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Stretch {
+    pub start_ms: f64,
+    pub end_ms: f64,
+}
 
 /// The levels of one stretch of a recording.
 #[derive(Debug, Clone, PartialEq, Serialize)]

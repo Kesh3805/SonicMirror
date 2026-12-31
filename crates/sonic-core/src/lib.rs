@@ -2,7 +2,9 @@
 //!
 //! This crate must not depend on Tauri, React or any platform UI code.
 
+pub mod alignment;
 pub mod analysis;
+pub mod difference;
 pub mod domain;
 pub mod dsp;
 pub mod levels;
