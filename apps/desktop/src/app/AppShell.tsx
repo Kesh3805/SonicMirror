@@ -6,7 +6,7 @@ import { collectionKeys } from "../features/collections/names";
 import { remaining, useLibraryActivity, useLibrarySync } from "../features/library/activity";
 import { LIBRARY_VIEWS } from "../features/library/views";
 import { PlaybackStrip } from "../features/playback/PlaybackStrip";
-import { positionNow, usePlayback } from "../features/playback/playback";
+import { heardNow, usePlayback } from "../features/playback/playback";
 import { ipc } from "../ipc/client";
 import { formatCount } from "../lib/format";
 import { Disc, DiscStage, OwnStage } from "../visualizations/disc/Disc";
@@ -108,7 +108,7 @@ function PlayingDisc() {
         trackId={track.id}
         analyzed={analyzed}
         look={() => ({
-          playedMs: positionNow(),
+          playedMs: heardNow(),
           turning: true,
           live: state.status === "playing",
         })}

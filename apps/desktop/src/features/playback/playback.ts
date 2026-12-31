@@ -106,6 +106,10 @@ function control(c: PlaybackControl) {
   ipc.controlPlayback(c).catch(failed);
 }
 
+/** B's position when A is at 0, for the pair that was last started here. */
+let pairOffset = 0;
+export const pairOffsetMs = () => pairOffset;
+
 export interface PlayOptions {
   positionMs?: number;
   passage?: Passage;
@@ -119,6 +123,7 @@ export const player = {
   },
   /** Play two tracks on one timeline. */
   playPair(a: string, b: string, options: PairOptions = {}) {
+    pairOffset = options.offsetMs ?? 0;
     ipc.loadPair(a, b, options).catch(failed);
   },
   /** Hear the other recording of the pair, at the same position. */
@@ -142,3 +147,10 @@ export const player = {
 export function positionNow(): number {
   return positionAfter(snapshot.state, performance.now() - snapshot.at);
 }
+
+/**
+ * Where the recording being heard is, in its own time. A pair runs on the
+ * timeline of A, so an aligned B is somewhere else.
+ */
+export const heardNow = (): number =>
+  positionNow() + (snapshot.state.pair?.side === "b" ? pairOffset : 0);
