@@ -1,7 +1,7 @@
 //! The JSON exchanged with the interface (`apps/desktop/src/ipc/types.ts`).
 
 use serde_json::{from_value, json};
-use sonic_playback::{Command, Control, PassageMs, Player, Track};
+use sonic_playback::{Command, Control, Pair, PairOptions, PassageMs, Player, Track};
 
 #[test]
 fn controls_parse_as_the_interface_sends_them() {
@@ -34,6 +34,8 @@ fn controls_parse_as_the_interface_sends_them() {
             json!({"type": "setVolume", "volume": 0.5}),
             Command::SetVolume(0.5),
         ),
+        (json!({"type": "switch"}), Command::Switch),
+        (json!({"type": "reveal"}), Command::Reveal),
     ] {
         let control: Control = from_value(sent.clone()).unwrap_or_else(|e| panic!("{sent}: {e}"));
         assert_eq!(Command::from(control), command);
@@ -91,6 +93,7 @@ fn a_running_player_publishes_state_the_interface_can_read() {
             "revision": null,
             "status": "error",
             "track": {"id": "t1", "title": "Study", "artist": null},
+            "pair": null,
             "positionMs": 250.0,
             "durationMs": 2000,
             "passage": null,
@@ -105,4 +108,38 @@ fn a_running_player_publishes_state_the_interface_can_read() {
         })
     );
     assert_eq!(player.state(), state);
+}
+
+fn pair_of(options: serde_json::Value) -> Pair {
+    let track = |id: &str| Track {
+        id: id.into(),
+        title: id.into(),
+        artist: None,
+        duration_ms: None,
+        path: id.into(),
+    };
+    let options: PairOptions = from_value(options).unwrap();
+    match options.load(track("a"), track("b")) {
+        Command::LoadPair { pair, .. } => pair,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn pair_options_never_boost_and_matching_is_what_gains_mean() {
+    let p = pair_of(json!({"gainsDb": [0.5, -3.5], "second": true, "looping": true}));
+    assert_eq!(p.gains_db, [0.0, -3.5]);
+    assert!(p.matched && p.second && p.blind.is_none());
+    let p = pair_of(json!({"passage": {"startMs": 1, "endMs": 90}}));
+    assert!(!p.matched && !p.second);
+}
+
+#[test]
+fn a_blind_order_is_drawn_fairly_and_always_starts_with_the_first() {
+    let drawn: Vec<Pair> = (0..400)
+        .map(|_| pair_of(json!({"blind": true, "second": true})))
+        .collect();
+    assert!(drawn.iter().all(|p| !p.second && p.revealed.is_none()));
+    let swapped = drawn.iter().filter(|p| p.blind == Some(true)).count();
+    assert!((120..280).contains(&swapped), "{swapped}");
 }

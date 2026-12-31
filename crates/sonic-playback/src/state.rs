@@ -23,6 +23,51 @@ pub struct TrackSummary {
     pub artist: Option<String>,
 }
 
+/// Two recordings locked to one timeline, of which one is heard at a time.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pair {
+    pub a: Track,
+    pub b: Track,
+    /// B's position when A is at 0. The timeline is A's.
+    pub offset_ms: f64,
+    /// Fixed gain of each recording, in decibels.
+    pub gains_db: [f64; 2],
+    /// The gains make both equally loud.
+    pub matched: bool,
+    /// Hide which recording is heard until it is revealed. `Some(true)` calls
+    /// B the first one, `Some(false)` A.
+    pub blind: Option<bool>,
+    /// What `blind` was, once revealed.
+    pub revealed: Option<bool>,
+    /// Start with B (in a blind pair: with the second one).
+    pub second: bool,
+}
+
+/// What a listener may know of a [`Pair`]. In a blind pair this is all there
+/// is: the state then names no track, and says nothing that differs between
+/// the two.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PairState {
+    pub side: Side,
+    pub matched: bool,
+    pub blind: bool,
+    /// Which recording was the first one, after a reveal.
+    pub first: Option<Side>,
+    /// A and B; absent while blind.
+    pub track_ids: Option<[String; 2]>,
+}
+
+/// The recording being heard: by name, or in a blind pair by number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Side {
+    A,
+    B,
+    First,
+    Second,
+}
+
 /// A stretch of a track, in milliseconds.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -61,7 +106,9 @@ pub struct ErrorInfo {
 pub struct PlaybackState {
     pub revision: u64,
     pub status: Status,
+    /// The recording being heard; absent in a blind pair.
     pub track: Option<TrackSummary>,
+    pub pair: Option<PairState>,
     pub position_ms: f64,
     pub duration_ms: Option<u64>,
     pub passage: Option<PassageMs>,

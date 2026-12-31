@@ -27,6 +27,8 @@ pub struct Block {
     /// Nothing follows this block in its generation.
     pub last: bool,
     pub frames: [Frame; BLOCK_FRAMES],
+    /// The same stretch of the recording it is compared with, or silence.
+    pub other: [Frame; BLOCK_FRAMES],
 }
 
 impl Block {
@@ -37,6 +39,7 @@ impl Block {
             len: 0,
             last: false,
             frames: [[0.0; 2]; BLOCK_FRAMES],
+            other: [[0.0; 2]; BLOCK_FRAMES],
         }
     }
 }
@@ -52,6 +55,10 @@ const GENERATION_MASK: u32 = (1 << (64 - POSITION_BITS)) - 1;
 pub struct Shared {
     playing: AtomicBool,
     volume: AtomicU32,
+    /// Listen to the second recording of a pair.
+    second: AtomicBool,
+    /// Fixed linear gain of each recording.
+    gains: [AtomicU32; 2],
     generation: AtomicU32,
     /// Generation and position in one word, so they are always read together.
     progress: AtomicU64,
@@ -69,6 +76,8 @@ impl Default for Shared {
         Self {
             playing: AtomicBool::new(false),
             volume: AtomicU32::new(1.0f32.to_bits()),
+            second: AtomicBool::new(false),
+            gains: std::array::from_fn(|_| AtomicU32::new(1.0f32.to_bits())),
             generation: AtomicU32::new(0),
             progress: AtomicU64::new(0),
             ended: AtomicU32::new(0),
@@ -94,6 +103,25 @@ impl Shared {
 
     pub fn volume(&self) -> f32 {
         f32::from_bits(self.volume.load(Ordering::Relaxed))
+    }
+
+    /// Choose which recording of a pair is heard.
+    pub fn set_second(&self, second: bool) {
+        self.second.store(second, Ordering::Release);
+    }
+
+    pub fn second(&self) -> bool {
+        self.second.load(Ordering::Acquire)
+    }
+
+    pub fn set_gains(&self, gains: [f32; 2]) {
+        for (slot, gain) in self.gains.iter().zip(gains) {
+            slot.store(gain.to_bits(), Ordering::Relaxed);
+        }
+    }
+
+    pub fn gains(&self) -> [f32; 2] {
+        std::array::from_fn(|i| f32::from_bits(self.gains[i].load(Ordering::Relaxed)))
     }
 
     /// Make `generation` current; older audio stops being played.

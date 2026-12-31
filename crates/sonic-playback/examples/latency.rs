@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 
 use sonic_core::analysis::analyze;
 use sonic_core::media::DecodedStream;
-use sonic_playback::{Command, DeviceOutput, PlaybackState, Player, Status, Track};
+use sonic_playback::{Command, DeviceOutput, PairOptions, PlaybackState, Player, Status, Track};
 
 fn track(path: &std::path::Path, n: usize) -> Track {
     Track {
@@ -68,6 +68,26 @@ fn measure(label: &str, files: &[PathBuf], player: &Player, states: &Receiver<Pl
     );
 }
 
+/// Switch between two files 15 times a second and count dry spells.
+fn switch(label: &str, files: &[PathBuf], player: &Player, states: &Receiver<PlaybackState>) {
+    player.send(
+        PairOptions {
+            position_ms: 500.0,
+            looping: true,
+            ..PairOptions::default()
+        }
+        .load(track(&files[0], 0), track(&files[files.len() - 1], 1)),
+    );
+    std::thread::sleep(Duration::from_millis(500));
+    let before = states.try_iter().last().map_or(0, |s| s.underruns);
+    for _ in 0..120 {
+        player.send(Command::Switch);
+        std::thread::sleep(Duration::from_millis(67));
+    }
+    let underruns = states.try_iter().last().map_or(before, |s| s.underruns) - before;
+    println!("{label}: 120 switches within a pair; underruns {underruns}");
+}
+
 fn main() {
     let files: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
     assert!(!files.is_empty(), "give at least one audio file");
@@ -78,6 +98,7 @@ fn main() {
     .expect("thread starts");
     player.send(Command::SetVolume(0.0));
     measure("idle", &files, &player, &states);
+    switch("idle", &files, &player, &states);
 
     let stop = Arc::new(AtomicBool::new(false));
     let workers: Vec<_> = (0..std::thread::available_parallelism().map_or(4, usize::from))
@@ -97,6 +118,7 @@ fn main() {
         })
         .collect();
     measure("all cores analyzing", &files, &player, &states);
+    switch("all cores analyzing", &files, &player, &states);
     stop.store(true, Ordering::Relaxed);
     for w in workers {
         let _ = w.join();

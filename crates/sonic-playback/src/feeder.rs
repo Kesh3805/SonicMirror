@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use rtrb::{Producer, RingBuffer};
+use sonic_core::dsp::fold::to_stereo;
 use sonic_core::dsp::resample::MonoResampler;
 use sonic_core::media::{DecodedStream, MediaError};
 
@@ -21,36 +22,6 @@ pub struct Passage {
 /// middle of a waveform does not click.
 const EDGE_SECONDS: f64 = 0.003;
 
-/// Fold interleaved audio of any layout down to stereo.
-///
-/// Mono goes to both sides. Three channels and 5.0/5.1 (`L R C [LFE] Ls Rs`)
-/// use −3 dB centre and surrounds, scaled so the sum cannot clip; the LFE is
-/// left out, as BS.775 recommends. Other layouts play their mean on both
-/// sides, because guessing channel roles could drop content.
-fn to_stereo(samples: &[f32], channels: usize, left: &mut Vec<f32>, right: &mut Vec<f32>) {
-    const M3: f32 = std::f32::consts::FRAC_1_SQRT_2;
-    left.clear();
-    right.clear();
-    for f in samples.chunks_exact(channels.max(1)) {
-        let (l, r) = match *f {
-            [m] => (m, m),
-            [l, r] => (l, r),
-            [l, r, c] => ((l + M3 * c) / (1.0 + M3), (r + M3 * c) / (1.0 + M3)),
-            [l, r, c, ls, rs] | [l, r, c, _, ls, rs] => (
-                (l + M3 * (c + ls)) / (1.0 + 2.0 * M3),
-                (r + M3 * (c + rs)) / (1.0 + 2.0 * M3),
-            ),
-            _ => {
-                #[allow(clippy::cast_precision_loss)]
-                let mean = f.iter().sum::<f32>() / f.len() as f32;
-                (mean, mean)
-            }
-        };
-        left.push(l);
-        right.push(r);
-    }
-}
-
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -67,30 +38,203 @@ fn open(path: &Path) -> Result<DecodedStream, MediaError> {
     DecodedStream::open(Box::new(std::fs::File::open(path)?), extension.as_deref())
 }
 
-/// What is being played.
+/// One recording being decoded.
 #[derive(Debug)]
-#[allow(clippy::struct_excessive_bools)] // independent facts about one run
-struct Source {
+struct Voice {
     path: PathBuf,
     stream: DecodedStream,
     rate: u32,
     /// Length found by decoding to the end; known only once reached.
     length: Option<u64>,
+    /// The stretch to play, in this recording's own frames.
     passage: Option<Passage>,
-    looping: bool,
     /// One resampler per side, restarted at every jump.
     resamplers: [MonoResampler; 2],
     /// Output frames ready to be cut into blocks, and how many are taken.
     ready: Vec<Frame>,
     taken: usize,
-    /// Output position of the next frame to enter a block.
-    out_position: u64,
     /// The current run has been decoded to its end.
     drained: bool,
+}
+
+fn resamplers(from: u32, to: u32) -> [MonoResampler; 2] {
+    std::array::from_fn(|_| MonoResampler::new(from, to))
+}
+
+impl Voice {
+    fn open(path: &Path, output_rate: u32) -> Result<Self, MediaError> {
+        let stream = open(path)?;
+        let rate = stream.properties().sample_rate;
+        Ok(Self {
+            path: path.to_owned(),
+            stream,
+            rate,
+            length: None,
+            passage: None,
+            resamplers: resamplers(rate, output_rate),
+            ready: Vec::new(),
+            taken: 0,
+            drained: false,
+        })
+    }
+
+    /// Frames ready to be cut into blocks.
+    fn left(&self) -> usize {
+        self.ready.len() - self.taken
+    }
+
+    /// Everything of this run has been cut into blocks.
+    fn exhausted(&self) -> bool {
+        self.drained && self.left() == 0
+    }
+
+    /// Continue from `at`, kept inside the passage and the file. Returns where
+    /// that is.
+    fn jump(&mut self, at: u64, output_rate: u32) -> Result<u64, MediaError> {
+        let mut at = at;
+        if let Some(p) = self.passage {
+            at = at.clamp(p.start, p.end.saturating_sub(1).max(p.start));
+        }
+        if let Some(length) = self.length {
+            at = at.min(length.saturating_sub(1));
+        }
+        if self.stream.is_finished() {
+            self.stream = open(&self.path)?;
+        }
+        if self.stream.position() != at {
+            self.stream.seek(at)?;
+        }
+        self.resamplers = resamplers(self.rate, output_rate);
+        self.ready.clear();
+        self.taken = 0;
+        self.drained = false;
+        Ok(at)
+    }
+
+    /// Move the next frames into `out`.
+    fn take(&mut self, out: &mut [Frame]) {
+        out.copy_from_slice(&self.ready[self.taken..self.taken + out.len()]);
+        self.taken += out.len();
+    }
+
+    /// Decode one packet into `ready`, stopping at the passage end.
+    fn decode(&mut self, scratch: &mut Scratch) -> Result<(), MediaError> {
+        self.ready.drain(..self.taken);
+        self.taken = 0;
+
+        let from = self.stream.position();
+        let end = self.passage.map(|p| p.end);
+        let reached_end = end.is_some_and(|e| from >= e);
+        let block = if reached_end {
+            None
+        } else {
+            self.stream.next_block()?
+        };
+        let Scratch {
+            left,
+            right,
+            resampled: [out_l, out_r],
+        } = scratch;
+        out_l.clear();
+        out_r.clear();
+        let [res_l, res_r] = &mut self.resamplers;
+        if let Some(block) = block {
+            to_stereo(block.samples, block.channels, left, right);
+            if let Some(end) = end {
+                let room = usize::try_from(end - from).unwrap_or(usize::MAX);
+                left.truncate(room);
+                right.truncate(room);
+            }
+            if let Some(p) = self.passage {
+                let edge = edge_frames(p, self.rate);
+                shape_edges(left, from, p, edge);
+                shape_edges(right, from, p, edge);
+            }
+            res_l.push(left, &mut |b| out_l.extend_from_slice(b));
+            res_r.push(right, &mut |b| out_r.extend_from_slice(b));
+        } else {
+            if !reached_end {
+                self.length = Some(self.stream.position());
+            }
+            res_l.finish(&mut |b| out_l.extend_from_slice(b));
+            res_r.finish(&mut |b| out_r.extend_from_slice(b));
+            self.drained = true;
+        }
+        self.ready
+            .extend(out_l.iter().zip(out_r.iter()).map(|(l, r)| [*l, *r]));
+        Ok(())
+    }
+}
+
+/// What is being played: a recording, or a pair that advances frame by frame
+/// together. Both of a pair travel in the same blocks, so nothing that happens
+/// to playback can move one against the other.
+#[derive(Debug)]
+struct Source {
+    main: Voice,
+    other: Option<Paired>,
+    looping: bool,
+    /// Output position of the next frame to enter a block.
+    out_position: u64,
     /// The current run has put audio in the ring.
     produced: bool,
     /// The block marked as last has been queued.
     closed: bool,
+}
+
+/// The second recording of a pair.
+#[derive(Debug)]
+struct Paired {
+    voice: Voice,
+    /// Its position when the first recording is at 0, in its own frames.
+    offset: i64,
+}
+
+impl Paired {
+    /// Where this recording is when the first one is at `at` (of `rate`).
+    fn place(&self, at: u64, rate: u32) -> u64 {
+        scale(at, rate, self.voice.rate).saturating_add_signed(self.offset)
+    }
+}
+
+impl Source {
+    /// The run is over as soon as either recording is.
+    fn exhausted(&self) -> bool {
+        self.main.exhausted() || self.other.as_ref().is_some_and(|o| o.voice.exhausted())
+    }
+
+    /// Frames that can be cut now, at most a block.
+    fn cuttable(&self) -> usize {
+        let other = self.other.as_ref().map_or(usize::MAX, |o| o.voice.left());
+        self.main.left().min(other).min(BLOCK_FRAMES)
+    }
+
+    /// A recording that must be decoded further before the next block.
+    fn short(&mut self) -> Option<&mut Voice> {
+        let have = [Some(&self.main), self.other.as_ref().map(|o| &o.voice)];
+        let wanted = have
+            .iter()
+            .flatten()
+            .filter(|v| v.drained)
+            .map(|v| v.left())
+            .fold(BLOCK_FRAMES, usize::min);
+        let lacks = |v: &Voice| !v.drained && v.left() < wanted;
+        if lacks(&self.main) {
+            return Some(&mut self.main);
+        }
+        self.other
+            .as_mut()
+            .map(|o| &mut o.voice)
+            .filter(|v| lacks(v))
+    }
+}
+
+/// Buffers reused between packets.
+#[derive(Debug, Default)]
+struct Scratch {
+    left: Vec<f32>,
+    right: Vec<f32>,
+    resampled: [Vec<f32>; 2],
 }
 
 /// Decodes the current source into the ring.
@@ -101,9 +245,7 @@ pub struct Feeder {
     output_rate: u32,
     generation: u32,
     source: Option<Source>,
-    left: Vec<f32>,
-    right: Vec<f32>,
-    resampled: [Vec<f32>; 2],
+    scratch: Scratch,
 }
 
 /// A connected feeder and mixer for a device running at `output_rate`.
@@ -115,9 +257,7 @@ pub fn deck(output_rate: u32, shared: &Arc<Shared>) -> (Feeder, Mixer) {
         output_rate,
         generation: shared.generation(),
         source: None,
-        left: Vec::new(),
-        right: Vec::new(),
-        resampled: [Vec::new(), Vec::new()],
+        scratch: Scratch::default(),
     };
     (
         feeder,
@@ -131,7 +271,7 @@ impl Feeder {
     }
 
     pub fn source_rate(&self) -> Option<u32> {
-        self.source.as_ref().map(|s| s.rate)
+        self.source.as_ref().map(|s| s.main.rate)
     }
 
     /// Convert an output position to seconds in the track.
@@ -150,24 +290,34 @@ impl Feeder {
     /// dropped either way.
     pub fn load(&mut self, path: &Path) -> Result<u32, MediaError> {
         self.unload();
-        let stream = open(path)?;
-        let rate = stream.properties().sample_rate;
+        let main = Voice::open(path, self.output_rate)?;
+        let rate = main.rate;
         self.source = Some(Source {
-            path: path.to_owned(),
-            stream,
-            rate,
-            length: None,
-            passage: None,
+            main,
+            other: None,
             looping: false,
-            resamplers: self.resamplers(rate),
-            ready: Vec::new(),
-            taken: 0,
             out_position: 0,
-            drained: false,
             produced: false,
             closed: false,
         });
         Ok(rate)
+    }
+
+    /// Lock the recording at `path` to the loaded one, `offset_ms` ahead of it.
+    /// Playback then ends where the first of them does. Follow with a seek or
+    /// [`Self::set_passage`], which positions both.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the file cannot be opened or decoded.
+    pub fn pair(&mut self, path: &Path, offset_ms: f64) -> Result<(), MediaError> {
+        if let Some(s) = &mut self.source {
+            let voice = Voice::open(path, self.output_rate)?;
+            #[allow(clippy::cast_possible_truncation)]
+            let offset = (offset_ms * f64::from(voice.rate) / 1000.0).round() as i64;
+            s.other = Some(Paired { voice, offset });
+        }
+        Ok(())
     }
 
     /// Forget the source and stop its audio.
@@ -193,7 +343,14 @@ impl Feeder {
     /// Fails if the file cannot be repositioned.
     pub fn set_passage(&mut self, passage: Option<Passage>, at: u64) -> Result<(), MediaError> {
         if let Some(s) = &mut self.source {
-            s.passage = passage;
+            s.main.passage = passage;
+            let rate = s.main.rate;
+            if let Some(o) = &mut s.other {
+                o.voice.passage = passage.map(|p| Passage {
+                    start: o.place(p.start, rate),
+                    end: o.place(p.end, rate),
+                });
+            }
         }
         self.seek(at)
     }
@@ -206,10 +363,6 @@ impl Feeder {
         }
     }
 
-    fn resamplers(&self, rate: u32) -> [MonoResampler; 2] {
-        std::array::from_fn(|_| MonoResampler::new(rate, self.output_rate))
-    }
-
     fn next_generation(&mut self) {
         self.generation = self.generation.wrapping_add(1);
         self.shared.set_generation(self.generation);
@@ -218,31 +371,15 @@ impl Feeder {
     /// Reposition without starting a generation (used at loop edges too).
     fn jump(&mut self, at: u64) -> Result<(), MediaError> {
         let output_rate = self.output_rate;
-        let Some(s) = &self.source else {
-            return Ok(());
-        };
-        let resamplers = self.resamplers(s.rate);
         let Some(s) = &mut self.source else {
             return Ok(());
         };
-        let mut at = at;
-        if let Some(p) = s.passage {
-            at = at.clamp(p.start, p.end.saturating_sub(1).max(p.start));
+        let at = s.main.jump(at, output_rate)?;
+        if let Some(o) = &mut s.other {
+            let place = o.place(at, s.main.rate);
+            o.voice.jump(place, output_rate)?;
         }
-        if let Some(length) = s.length {
-            at = at.min(length.saturating_sub(1));
-        }
-        if s.stream.is_finished() {
-            s.stream = open(&s.path)?;
-        }
-        if s.stream.position() != at {
-            s.stream.seek(at)?;
-        }
-        s.resamplers = resamplers;
-        s.ready.clear();
-        s.taken = 0;
-        s.out_position = scale(at, s.rate, output_rate);
-        s.drained = false;
+        s.out_position = scale(at, s.main.rate, output_rate);
         s.produced = false;
         s.closed = false;
         Ok(())
@@ -257,18 +394,17 @@ impl Feeder {
     pub fn fill(&mut self, max_blocks: usize) -> Result<usize, MediaError> {
         let mut queued = 0;
         while queued < max_blocks && !self.ring.is_full() {
-            let Some(s) = &self.source else { break };
-            let left = s.ready.len() - s.taken;
+            let Some(s) = &mut self.source else { break };
             if s.closed {
                 break;
-            } else if left == 0 && s.drained && s.looping && s.produced {
-                let start = s.passage.map_or(0, |p| p.start);
+            } else if s.exhausted() && s.looping && s.produced {
+                let start = s.main.passage.map_or(0, |p| p.start);
                 self.jump(start)?;
-            } else if left >= BLOCK_FRAMES || s.drained {
+            } else if let Some(voice) = s.short() {
+                voice.decode(&mut self.scratch)?;
+            } else {
                 self.cut_block();
                 queued += 1;
-            } else {
-                self.decode()?;
             }
         }
         Ok(queued)
@@ -278,73 +414,23 @@ impl Feeder {
     fn cut_block(&mut self) {
         let Some(s) = &mut self.source else { return };
         let mut block = Block::empty(self.generation, s.out_position);
-        let len = (s.ready.len() - s.taken).min(BLOCK_FRAMES);
-        block.frames[..len].copy_from_slice(&s.ready[s.taken..s.taken + len]);
+        let len = s.cuttable();
+        s.main.take(&mut block.frames[..len]);
+        if let Some(o) = &mut s.other {
+            o.voice.take(&mut block.other[..len]);
+        }
         #[allow(clippy::cast_possible_truncation)] // len ≤ BLOCK_FRAMES
         {
             block.len = len as u16;
         }
-        s.taken += len;
         s.out_position += len as u64;
         s.produced |= len > 0;
         // May be an empty block: the end is only discovered after the frames
         // before it were queued. A loop that yields nothing also ends here.
-        block.last = s.drained && s.taken == s.ready.len() && !(s.looping && s.produced);
+        block.last = s.exhausted() && !(s.looping && s.produced);
         s.closed = block.last;
         // The caller checked for room, and nothing else writes to the ring.
         let _ = self.ring.push(block);
-    }
-
-    /// Decode one packet into `ready`, stopping at the passage end.
-    fn decode(&mut self) -> Result<(), MediaError> {
-        let Some(s) = &mut self.source else {
-            return Ok(());
-        };
-        s.ready.drain(..s.taken);
-        s.taken = 0;
-
-        let from = s.stream.position();
-        let end = s.passage.map(|p| p.end);
-        let reached_end = end.is_some_and(|e| from >= e);
-        let block = if reached_end {
-            None
-        } else {
-            s.stream.next_block()?
-        };
-        let [out_l, out_r] = &mut self.resampled;
-        out_l.clear();
-        out_r.clear();
-        let [res_l, res_r] = &mut s.resamplers;
-        if let Some(block) = block {
-            to_stereo(
-                block.samples,
-                block.channels,
-                &mut self.left,
-                &mut self.right,
-            );
-            if let Some(end) = end {
-                let room = usize::try_from(end - from).unwrap_or(usize::MAX);
-                self.left.truncate(room);
-                self.right.truncate(room);
-            }
-            if let Some(p) = s.passage {
-                let edge = edge_frames(p, s.rate);
-                shape_edges(&mut self.left, from, p, edge);
-                shape_edges(&mut self.right, from, p, edge);
-            }
-            res_l.push(&self.left, &mut |b| out_l.extend_from_slice(b));
-            res_r.push(&self.right, &mut |b| out_r.extend_from_slice(b));
-        } else {
-            if !reached_end {
-                s.length = Some(s.stream.position());
-            }
-            res_l.finish(&mut |b| out_l.extend_from_slice(b));
-            res_r.finish(&mut |b| out_r.extend_from_slice(b));
-            s.drained = true;
-        }
-        s.ready
-            .extend(out_l.iter().zip(out_r.iter()).map(|(l, r)| [*l, *r]));
-        Ok(())
     }
 }
 

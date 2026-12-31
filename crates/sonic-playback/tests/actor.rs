@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex};
 
 use common::{FIXTURES, RATE, Scratch, fixture};
 use sonic_playback::{
-    Actor, Command, Feeder, Mixer, Output, PassageMs, PlaybackError, PlaybackState, Shared, Status,
-    Track, deck,
+    Actor, Command, Feeder, Mixer, Output, Pair, PassageMs, PlaybackError, PlaybackState, Shared,
+    Side, Status, Track, deck,
 };
 
 #[derive(Debug, Default)]
@@ -269,4 +269,113 @@ fn every_codec_plays_from_a_seek_to_its_end() {
         assert!((s.position_ms - 2_000.0).abs() <= 60.0, "{name}: {s:?}");
         assert_eq!(s.underruns, 0, "{name}");
     }
+}
+
+fn pair(dir: &Scratch, blind: Option<bool>) -> Command {
+    let track = |id: &str, level: f32, ms: u64| Track {
+        id: id.into(),
+        title: format!("Study {id}"),
+        artist: None,
+        duration_ms: Some(ms),
+        path: dir.level(
+            &format!("{id}.wav"),
+            level,
+            usize::try_from(ms * 48).unwrap(),
+        ),
+    };
+    Command::LoadPair {
+        pair: Pair {
+            a: track("a", 0.2, 2_000),
+            b: track("b", -0.4, 3_000),
+            offset_ms: 0.0,
+            gains_db: [0.0, -6.0206],
+            matched: true,
+            blind,
+            revealed: None,
+            second: false,
+        },
+        position_ms: 0.0,
+        passage: None,
+        looping: false,
+    }
+}
+
+/// What is audible right now.
+fn level(rig: &Rig) -> f32 {
+    let mut out = [[0.0; 2]; 480];
+    rig.bench
+        .0
+        .lock()
+        .unwrap()
+        .mixer
+        .as_mut()
+        .unwrap()
+        .render(&mut out);
+    out[479][0]
+}
+
+#[test]
+fn switching_a_pair_keeps_the_position_and_names_the_side() {
+    let dir = Scratch::new("ab");
+    let mut rig = Rig::new();
+    rig.send(pair(&dir, None));
+    let s = rig.run(500);
+    let p = s.pair.clone().unwrap();
+    assert_eq!(p.track_ids, Some(["a".into(), "b".into()]));
+    assert_eq!((p.side, p.matched, p.blind), (Side::A, true, false));
+    assert_eq!(s.duration_ms, Some(2_000), "the stretch both have");
+    assert!((level(&rig) - 0.2).abs() < 1e-3);
+
+    let s = rig.send(Command::Switch);
+    near(&s, 510.0);
+    assert_eq!(s.pair.clone().unwrap().side, Side::B);
+    assert_eq!(s.track.unwrap().id, "b");
+    rig.run(50);
+    assert!((level(&rig) + 0.2).abs() < 1e-3, "B at its matched gain");
+
+    // A plain load afterwards is heard at its own level.
+    rig.send(load(dir.level("c.wav", 0.3, 96_000), 2_000));
+    let s = rig.run(200);
+    assert_eq!(s.pair, None);
+    assert!((level(&rig) - 0.3).abs() < 1e-3);
+}
+
+#[test]
+fn a_blind_pair_tells_nothing_until_revealed() {
+    let dir = Scratch::new("blind");
+    let mut seen = Vec::new();
+    for flipped in [false, true] {
+        let mut rig = Rig::new();
+        rig.send(pair(&dir, Some(flipped)));
+        let mut states = vec![rig.run(300)];
+        rig.send(Command::Switch);
+        states.push(rig.run(300));
+        states.push(rig.send(Command::Pause));
+        seen.push(states);
+
+        rig.send(Command::Play);
+        rig.run(100);
+        // The second one is B unless the names were swapped.
+        let b = level(&rig) < 0.0;
+        assert_eq!(b, !flipped);
+        let s = rig.send(Command::Reveal);
+        assert_eq!(
+            s.pair.clone().unwrap().side,
+            if b { Side::B } else { Side::A }
+        );
+        let first = if flipped { Side::B } else { Side::A };
+        assert_eq!(s.pair.clone().unwrap().first, Some(first));
+        assert_eq!(s.track.unwrap().id, if b { "b" } else { "a" });
+        rig.run(50);
+        assert_eq!(level(&rig) < 0.0, b, "revealing changes nothing heard");
+    }
+    // Whichever recording was which, the interface was told the same.
+    assert_eq!(seen[0], seen[1]);
+    let silent = |s: &PlaybackState| {
+        let p = s.pair.as_ref().unwrap();
+        s.track.is_none() && p.track_ids.is_none() && p.first.is_none()
+    };
+    assert!(seen[0].iter().all(silent));
+    assert_eq!(seen[0][0].pair.as_ref().unwrap().side, Side::First);
+    assert_eq!(seen[0][1].pair.as_ref().unwrap().side, Side::Second);
 }

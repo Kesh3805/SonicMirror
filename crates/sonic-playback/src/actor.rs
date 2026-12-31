@@ -10,7 +10,8 @@ use std::time::{Duration, Instant};
 use crate::feeder::{Feeder, Passage};
 use crate::ring::Shared;
 use crate::state::{
-    ErrorInfo, PassageMs, PlaybackError, PlaybackState, Status, Track, TrackSummary,
+    ErrorInfo, Pair, PairState, PassageMs, PlaybackError, PlaybackState, Side, Status, Track,
+    TrackSummary,
 };
 
 /// Position updates per second while playing (SAD §49).
@@ -38,9 +39,20 @@ pub enum Command {
         passage: Option<PassageMs>,
         looping: bool,
     },
+    /// Replace what is loaded with two recordings played as one.
+    LoadPair {
+        pair: Pair,
+        position_ms: f64,
+        passage: Option<PassageMs>,
+        looping: bool,
+    },
     Play,
     Pause,
     Toggle,
+    /// Hear the other recording of the pair.
+    Switch,
+    /// Say which recording is which in a blind pair.
+    Reveal,
     /// Unload the track.
     Stop,
     Seek {
@@ -88,9 +100,83 @@ struct Deck {
 }
 
 struct Current {
-    track: Track,
+    what: Loaded,
     passage: Option<PassageMs>,
     looping: bool,
+}
+
+enum Loaded {
+    One(Track),
+    Pair(Pair),
+}
+
+impl Current {
+    /// The timeline in milliseconds: the track, or the stretch of A during
+    /// which both recordings exist. The end is unknown if a duration is.
+    #[allow(clippy::cast_precision_loss)]
+    fn span(&self) -> (f64, Option<f64>) {
+        let ms = |t: &Track| t.duration_ms.map(|d| d as f64);
+        match &self.what {
+            Loaded::One(t) => (0.0, ms(t)),
+            Loaded::Pair(p) => {
+                let start = (-p.offset_ms).max(0.0);
+                let b = ms(&p.b).map(|d| d - p.offset_ms);
+                (start, ms(&p.a).zip(b).map(|(a, b)| a.min(b).max(start)))
+            }
+        }
+    }
+
+    fn path(&self) -> &std::path::Path {
+        match &self.what {
+            Loaded::One(t) | Loaded::Pair(Pair { a: t, .. }) => &t.path,
+        }
+    }
+
+    fn pair(&self) -> Option<&Pair> {
+        match &self.what {
+            Loaded::One(_) => None,
+            Loaded::Pair(p) => Some(p),
+        }
+    }
+
+    /// B is heard, whatever the pair calls it.
+    fn hears_b(&self) -> bool {
+        self.pair()
+            .is_some_and(|p| p.second != p.blind.unwrap_or(false))
+    }
+
+    fn gains(&self) -> [f32; 2] {
+        #[allow(clippy::cast_possible_truncation)]
+        self.pair().map_or([1.0; 2], |p| {
+            p.gains_db.map(|db| 10f64.powf(db / 20.0) as f32)
+        })
+    }
+
+    /// The track being heard, unless that is a secret.
+    fn track(&self) -> Option<&Track> {
+        match &self.what {
+            Loaded::One(t) => Some(t),
+            Loaded::Pair(p) if p.blind.is_some() => None,
+            Loaded::Pair(p) => Some(if p.second { &p.b } else { &p.a }),
+        }
+    }
+
+    fn pair_state(&self) -> Option<PairState> {
+        self.pair().map(|p| PairState {
+            side: match (p.blind.is_some(), p.second) {
+                (false, false) => Side::A,
+                (false, true) => Side::B,
+                (true, false) => Side::First,
+                (true, true) => Side::Second,
+            },
+            matched: p.matched,
+            blind: p.blind.is_some(),
+            first: p
+                .revealed
+                .map(|flipped| if flipped { Side::B } else { Side::A }),
+            track_ids: p.blind.is_none().then(|| [p.a.id.clone(), p.b.id.clone()]),
+        })
+    }
 }
 
 pub struct Actor<O> {
@@ -130,9 +216,12 @@ fn frames(ms: f64, rate: u32) -> u64 {
 /// Drop requests a later one in the same batch makes pointless, so sweeping
 /// across many tracks or positions only opens the last (latest wins).
 fn coalesce(batch: Vec<Command>) -> Vec<Command> {
-    let last_load = batch
-        .iter()
-        .rposition(|c| matches!(c, Command::Load { .. } | Command::Stop));
+    let last_load = batch.iter().rposition(|c| {
+        matches!(
+            c,
+            Command::Load { .. } | Command::LoadPair { .. } | Command::Stop
+        )
+    });
     let last_jump = batch
         .iter()
         .rposition(|c| matches!(c, Command::Seek { .. } | Command::SetPassage(_)));
@@ -183,19 +272,28 @@ impl<O: Output> Actor<O> {
                 position_ms,
                 passage,
                 looping,
-            } => {
-                let passage = passage.and_then(|p| tidy(p, track.duration_ms));
-                self.position_ms =
-                    passage.map_or(position_ms, |p| position_ms.clamp(p.start_ms, p.end_ms));
-                self.current = Some(Current {
-                    track,
-                    passage,
-                    looping,
-                });
-                if let Some(d) = &mut self.deck {
-                    d.loaded = false;
+            } => self.load(Loaded::One(track), position_ms, passage, looping),
+            Command::LoadPair {
+                pair,
+                position_ms,
+                passage,
+                looping,
+            } => self.load(Loaded::Pair(pair), position_ms, passage, looping),
+            Command::Switch => {
+                if let Some(Loaded::Pair(p)) = self.current.as_mut().map(|c| &mut c.what) {
+                    p.second = !p.second;
                 }
-                self.play()
+                self.mix();
+                Ok(())
+            }
+            Command::Reveal => {
+                if let Some(Loaded::Pair(p)) = self.current.as_mut().map(|c| &mut c.what)
+                    && let Some(flipped) = p.blind.take()
+                {
+                    p.second = p.second != flipped;
+                    p.revealed = Some(flipped);
+                }
+                Ok(())
             }
             Command::Play => self.play(),
             Command::Pause => {
@@ -228,7 +326,7 @@ impl<O: Output> Actor<O> {
                 let Some(c) = &mut self.current else {
                     return Ok(());
                 };
-                c.passage = passage.and_then(|p| tidy(p, c.track.duration_ms));
+                c.passage = passage.and_then(|p| tidy(p, c.span()));
                 let at = c.passage.map_or(at, |p| p.start_ms);
                 self.jump(at)
             }
@@ -254,12 +352,44 @@ impl<O: Output> Actor<O> {
         }
     }
 
+    fn load(
+        &mut self,
+        what: Loaded,
+        position_ms: f64,
+        passage: Option<PassageMs>,
+        looping: bool,
+    ) -> Result<(), PlaybackError> {
+        let mut current = Current {
+            what,
+            passage: None,
+            looping,
+        };
+        let span = current.span();
+        current.passage = passage.and_then(|p| tidy(p, span));
+        self.position_ms = current.passage.map_or(position_ms.max(span.0), |p| {
+            position_ms.clamp(p.start_ms, p.end_ms)
+        });
+        self.current = Some(current);
+        if let Some(d) = &mut self.deck {
+            d.loaded = false;
+        }
+        self.play()
+    }
+
+    /// Tell the callback which recording to play, and how loud each is.
+    fn mix(&self) {
+        if let (Some(c), Some(d)) = (&self.current, &self.deck) {
+            d.shared.set_gains(c.gains());
+            d.shared.set_second(c.hears_b());
+        }
+    }
+
     fn play(&mut self) -> Result<(), PlaybackError> {
         let Some(current) = &self.current else {
             return Ok(());
         };
         if self.ended {
-            self.position_ms = current.passage.map_or(0.0, |p| p.start_ms);
+            self.position_ms = current.passage.map_or(current.span().0, |p| p.start_ms);
             if let Some(d) = &mut self.deck {
                 d.loaded = false;
             }
@@ -311,7 +441,12 @@ impl<O: Output> Actor<O> {
         if d.loaded {
             return Ok(());
         }
-        let rate = d.feeder.load(&c.track.path)?;
+        let rate = d.feeder.load(c.path())?;
+        if let Some(p) = c.pair() {
+            d.feeder.pair(&p.b.path, p.offset_ms)?;
+        }
+        d.shared.set_gains(c.gains());
+        d.shared.set_second(c.hears_b());
         d.feeder.set_looping(c.looping);
         d.feeder.set_passage(
             passage_frames(c.passage, rate),
@@ -330,11 +465,8 @@ impl<O: Output> Actor<O> {
         } else {
             0.0
         };
-        if let Some(duration) = c.track.duration_ms {
-            #[allow(clippy::cast_precision_loss)]
-            let duration = duration as f64;
-            at = at.min(duration - 1.0).max(0.0);
-        }
+        let (start, end) = c.span();
+        at = at.min(end.map_or(f64::INFINITY, |e| e - 1.0)).max(start);
         if let Some(p) = c.passage {
             at = at.clamp(p.start_ms, p.end_ms);
         }
@@ -450,13 +582,14 @@ impl<O: Output> Actor<O> {
         PlaybackState {
             revision: self.revision,
             status,
-            track: current.map(|c| TrackSummary {
-                id: c.track.id.clone(),
-                title: c.track.title.clone(),
-                artist: c.track.artist.clone(),
+            track: current.and_then(Current::track).map(|t| TrackSummary {
+                id: t.id.clone(),
+                title: t.title.clone(),
+                artist: t.artist.clone(),
             }),
+            pair: current.and_then(Current::pair_state),
             position_ms: self.position(),
-            duration_ms: current.and_then(|c| c.track.duration_ms),
+            duration_ms: current.and_then(|c| c.span().1).map(whole_ms),
             passage: current.and_then(|c| c.passage),
             looping: current.is_some_and(|c| c.looping),
             volume: self.volume,
@@ -491,15 +624,19 @@ impl<O: Output> Actor<O> {
     }
 }
 
-/// A usable passage inside the track, or `None` when it is too short.
-fn tidy(p: PassageMs, duration_ms: Option<u64>) -> Option<PassageMs> {
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn whole_ms(ms: f64) -> u64 {
+    ms.round() as u64
+}
+
+/// A usable passage inside the timeline, or `None` when it is too short.
+fn tidy(p: PassageMs, (start, end): (f64, Option<f64>)) -> Option<PassageMs> {
     if !p.start_ms.is_finite() || !p.end_ms.is_finite() {
         return None;
     }
-    #[allow(clippy::cast_precision_loss)]
-    let limit = duration_ms.map_or(f64::INFINITY, |d| d as f64);
-    let start_ms = p.start_ms.min(p.end_ms).clamp(0.0, limit);
-    let end_ms = p.start_ms.max(p.end_ms).clamp(0.0, limit);
+    let end = end.unwrap_or(f64::INFINITY);
+    let start_ms = p.start_ms.min(p.end_ms).clamp(start, end);
+    let end_ms = p.start_ms.max(p.end_ms).clamp(start, end);
     (end_ms - start_ms >= MIN_PASSAGE_MS).then_some(PassageMs { start_ms, end_ms })
 }
 
@@ -534,6 +671,7 @@ impl Player {
             revision: 0,
             status: Status::Idle,
             track: None,
+            pair: None,
             position_ms: 0.0,
             duration_ms: None,
             passage: None,
