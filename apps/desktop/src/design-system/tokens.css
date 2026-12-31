@@ -1,99 +1,73 @@
-/* SonicMirror PDS 1.0. All dimensions are CSS logical pixels. */
+/* SonicMirror design tokens: "Prism". Dimensions are CSS logical pixels.
+   The interface is black and white. Colour belongs to sound: hue is pitch, on
+   the one scale in visualizations/disc/prism.ts, and nothing else borrows it. */
 :root {
   color-scheme: light;
-  /* Surfaces: fixed-meaning steps (paper → subtle → hover → selected). */
-  --sm-paper: #F3F0E8;
-  --sm-subtle: #ECE8DE;
+  --sm-paper: #FFFFFF;
+  --sm-subtle: #F4F4F7;
   --sm-canvas: var(--sm-paper);
-  --sm-raised: #FBFAF6;
-  --sm-inset: #E7E2D7;
-  --sm-hover: #E6E2D6;
-  --sm-selected: #E1DCCF;
-  /* Text. Faint is for decorative, aria-hidden marks only (never text). */
-  --sm-ink: #252622;
-  --sm-muted: #5E5F57;
-  --sm-faint: #7A786E;
-  /* Rules: quiet dividers, table rules, and ≥3:1 control boundaries. */
-  --sm-rule-quiet: #DDD8CC;
-  --sm-rule: #C9C4B7;
-  --sm-rule-strong: #8C887D;
+  --sm-raised: #FFFFFF;
+  --sm-inset: #E9E9EE;
+  --sm-hover: #EEEEF2;
+  --sm-selected: #E0E0E7;
+  --sm-ink: #000000;
+  --sm-muted: #57575F;
+  /* Decorative, aria-hidden marks only, never text. */
+  --sm-faint: #8B8B95;
+  --sm-rule-quiet: #EAEAEF;
+  --sm-rule: #D3D3DB;
+  --sm-rule-strong: #82828C;
   --sm-border: var(--sm-rule);
   --sm-control-border: var(--sm-rule-strong);
-  --sm-accent: #A53726;
-  --sm-accent-hover: #8E2E20;
+  /* The strongest thing on a page is solid ink: primary action, selection,
+     playhead, current place. */
+  --sm-accent: #000000;
+  --sm-accent-hover: #33333A;
   --sm-accent-ink: #FFFFFF;
-  --sm-focus: #175E84;
-  --sm-success: #35644D;
-  --sm-warning: #80540C;
-  --sm-danger: #A02E2E;
-  --sm-info: #245E7A;
-  --sm-overlay: rgb(37 38 34 / 48%);
-  --sm-chart-grid: var(--sm-rule-quiet);
-  --sm-chart-axis: var(--sm-muted);
-  /* Accent budget: oxide means playhead, selection or the single primary
-     action per view, nothing else. Data is drawn in ink and stone. */
-  --sm-wave: #8C887D;
-  --sm-wave-played: #252622;
+  --sm-focus: #0A5CFF;
+  --sm-danger: #C2180C;
+  --sm-overlay: rgb(255 255 255 / 72%);
+  --sm-wave: #8B8B95;
+  --sm-wave-played: #000000;
   --sm-wave-cursor: var(--sm-accent);
-  --sm-point: #5E5F57;
-  --sm-point-outline: #252622;
+  --sm-point: #57575F;
+  --sm-point-outline: #000000;
   --sm-point-selected: var(--sm-accent);
-  /* Compare A is a filled shape, B a hollow one: shape, not hue. */
-  --sm-compare-a: #252622;
-  --sm-compare-b: #252622;
-  /* Sequential ramp for spectrograms and colour-by: lightness-monotonic,
-     most energy = most contrast with the ground (darkest on paper). */
-  --sm-seq-0: #F3F0E8;
-  --sm-seq-1: #D2C9B8;
-  --sm-seq-2: #9C8F7C;
-  --sm-seq-3: #5C5246;
-  --sm-seq-4: #252622;
-  /* Diverging ramp for B − A: A louder, no difference (the ground), B louder. */
+  /* Sequential ramp for a measured quantity that is not pitch: grey, so it
+     cannot be mistaken for the pitch scale. */
+  --sm-seq-0: #FFFFFF;
+  --sm-seq-1: #CDCDD5;
+  --sm-seq-2: #8E8E99;
+  --sm-seq-3: #4B4B54;
+  --sm-seq-4: #000000;
+  /* Diverging ramp for B − A: A louder, no difference (the ground), B louder.
+     A sign needs two hues, so this is the one ramp beside pitch that has any:
+     slate and brown, too dull to be read as the pitch scale. */
   --sm-div-0: #1F4E64;
   --sm-div-1: #8FB0BD;
-  --sm-div-2: #F3F0E8;
+  --sm-div-2: #FFFFFF;
   --sm-div-3: #CDAE78;
   --sm-div-4: #80540C;
-  /* Categorical hues are reserved for validated categories (never clusters). */
-  --sm-cat-1: #A53726;
-  --sm-cat-2: #376B82;
-  --sm-cat-3: #35644D;
-  --sm-cat-4: #80540C;
-  --sm-cat-5: #73568B;
-  --sm-font-display: 'Instrument Serif', Georgia, serif;
-  --sm-font-ui: 'Geist', 'Segoe UI', sans-serif;
-  --sm-font-data: 'IBM Plex Mono', Consolas, monospace;
-  /* Four type roles: serif for voice, Geist for chrome, Plex Mono for evidence
-     (if a glyph is in mono, SonicMirror measured or decoded it), caps labels. */
-  --sm-font-label: var(--sm-font-ui);
-  --sm-type-annotation: 11px; /* caps labels, mono ticks only */
-  --sm-type-label: 12px;
-  --sm-type-small: 13px;
-  --sm-type-body: 14px;
-  --sm-type-subhead: 16px;
-  --sm-type-section: 22px; /* serif italic section heads */
-  --sm-type-headline: 28px; /* serif stat-as-sentence */
-  --sm-type-page: 40px;
-  --sm-type-display: 56px;
-  --sm-type-num-sm: 11px;
-  --sm-type-num: 13px;
-  --sm-type-num-lg: 20px;
-  --sm-type-num-hero: 36px;
-  /* Deprecated aliases kept for unmigrated consumers. */
-  --sm-type-heading: var(--sm-type-section);
-  --sm-type-data: var(--sm-type-num);
-  --sm-leading-tight: 1.05;
-  --sm-leading-display: 1.02;
-  --sm-leading-heading: 1.2;
-  --sm-leading-body: 1.5;
-  --sm-leading-num: 1;
-  --sm-tracking-display: -0.02em;
-  --sm-tracking-headline: -0.01em;
-  --sm-tracking-label: 0.08em;
+  --sm-font-ui: 'Host Grotesk Variable', 'Segoe UI', sans-serif;
+  --sm-type-label: 13px;
+  --sm-type-small: 14px;
+  --sm-type-body: 15px;
+  --sm-type-subhead: 18px;
+  --sm-type-section: 28px;
+  --sm-type-headline: 34px;
+  --sm-type-page: 64px;
+  --sm-type-display: 88px;
+  --sm-type-num-lg: 30px;
+  --sm-type-num-hero: 64px;
+  --sm-leading-tight: 0.98;
+  --sm-leading-display: 0.94;
+  --sm-leading-heading: 1.12;
+  --sm-leading-body: 1.45;
+  --sm-tracking-display: -0.045em;
+  --sm-tracking-headline: -0.03em;
   --sm-weight-regular: 400;
   --sm-weight-medium: 500;
-  --sm-weight-semibold: 600;
-  --sm-space-0: 0px;
+  --sm-weight-bold: 650;
   --sm-space-1: 4px;
   --sm-space-2: 8px;
   --sm-space-3: 12px;
@@ -104,98 +78,77 @@
   --sm-space-10: 40px;
   --sm-space-12: 48px;
   --sm-space-16: 64px;
-  --sm-radius-none: 0px;
-  --sm-radius-small: 2px;
-  --sm-radius-medium: 2px;
-  --sm-radius-large: 4px; /* modal only */
+  /* Everything you press is a pill; things that hold content are soft boxes. */
+  --sm-radius-small: 8px;
+  --sm-radius-panel: 24px;
   --sm-radius-round: 999px;
   --sm-line: 1px;
-  /* Selected and active markers: a 2px oxide rule. */
-  --sm-mark: 2px;
-  --sm-focus-width: 2px;
+  --sm-focus-width: 3px;
   --sm-focus-offset: 2px;
-  --sm-shadow-float: 0 1px 0 var(--sm-rule), 0 6px 16px rgb(37 38 34 / 10%);
+  --sm-shadow-float: 0 0 0 1px var(--sm-rule), 0 12px 40px rgb(0 0 0 / 14%);
   --sm-duration-fast: 100ms;
-  --sm-duration-control: 160ms;
-  --sm-duration-panel: 240ms;
-  --sm-duration-focus: 400ms; /* Atlas re-projection only */
-  --sm-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --sm-topbar: 44px;
-  --sm-sidebar: 224px;
-  --sm-sidebar-compact: 56px;
-  --sm-player: 56px;
-  --sm-inspector: 320px;
-  --sm-drawer: 400px;
-  --sm-control: 32px;
+  --sm-duration-control: 200ms;
+  --sm-ease: cubic-bezier(0.2, 1.2, 0.3, 1);
+  --sm-topbar: 56px;
+  --sm-dock: 60px;
+  --sm-dock-gap: 16px;
+  /* What a page keeps clear at its foot so the dock never hides content. */
+  --sm-dock-room: calc(var(--sm-dock) + 2 * var(--sm-dock-gap));
+  --sm-control: 38px;
   --sm-target-min: 32px;
-  --sm-row: 32px;
-  --sm-table-header: 32px;
-  --sm-nav-row: 32px;
-  --sm-nav-child: 28px;
-  --sm-content-padding: 32px;
-  --sm-content-max: 1440px;
+  --sm-row: 44px;
+  --sm-content-padding: 40px;
+  --sm-content-max: 1560px;
+  --sm-z-page: 1;
   --sm-z-sticky: 10;
   --sm-z-drawer: 20;
+  --sm-z-dock: 25;
   --sm-z-overlay: 30;
   --sm-z-modal: 40;
-  --sm-z-toast: 50;
   --sm-z-tooltip: 60;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --sm-paper: #171916;
-  --sm-subtle: #1D201C;
-  --sm-raised: #262A25;
-  --sm-inset: #131512;
-  --sm-hover: #242823;
-  --sm-selected: #30342D;
-  --sm-ink: #E9E6DD;
-  --sm-muted: #A3A59A;
-  --sm-faint: #7F8277;
-  --sm-rule-quiet: #2C302A;
-  --sm-rule: #3A3E37;
-  --sm-rule-strong: #73766A;
-  --sm-accent: #E17B60;
-  --sm-accent-hover: #F39B81;
-  --sm-accent-ink: #171916;
-  --sm-focus: #8CCAE8;
-  --sm-success: #91C8A5;
-  --sm-warning: #E6BA6D;
-  --sm-danger: #F28C88;
-  --sm-info: #91C5E0;
-  --sm-overlay: rgb(0 0 0 / 60%);
-  --sm-wave: #7F8277;
-  --sm-wave-played: #E9E6DD;
-  --sm-point: #A3A59A;
-  --sm-point-outline: #E9E6DD;
-  --sm-compare-a: #E9E6DD;
-  --sm-compare-b: #E9E6DD;
-  --sm-seq-0: #171916;
-  --sm-seq-1: #3B3530;
-  --sm-seq-2: #7A5E4F;
-  --sm-seq-3: #C08A6E;
-  --sm-seq-4: #F3E3CF;
+  --sm-paper: #000000;
+  --sm-subtle: #111114;
+  --sm-raised: #1A1A1F;
+  --sm-inset: #202026;
+  --sm-hover: #1C1C22;
+  --sm-selected: #2D2D35;
+  --sm-ink: #FFFFFF;
+  --sm-muted: #A6A6B0;
+  --sm-faint: #6E6E79;
+  --sm-rule-quiet: #232329;
+  --sm-rule: #3A3A43;
+  --sm-rule-strong: #777783;
+  --sm-accent: #FFFFFF;
+  --sm-accent-hover: #D5D5DD;
+  --sm-accent-ink: #000000;
+  --sm-focus: #6FA3FF;
+  --sm-danger: #FF8A7D;
+  --sm-overlay: rgb(0 0 0 / 72%);
+  --sm-wave: #6E6E79;
+  --sm-wave-played: #FFFFFF;
+  --sm-point: #A6A6B0;
+  --sm-point-outline: #FFFFFF;
+  --sm-seq-0: #000000;
+  --sm-seq-1: #3A3A43;
+  --sm-seq-2: #777783;
+  --sm-seq-3: #B9B9C3;
+  --sm-seq-4: #FFFFFF;
   --sm-div-0: #9CD0E6;
   --sm-div-1: #456B7B;
-  --sm-div-2: #171916;
+  --sm-div-2: #000000;
   --sm-div-3: #7D6233;
   --sm-div-4: #EBC173;
-  --sm-cat-1: #E17B60;
-  --sm-cat-2: #8CCAE8;
-  --sm-cat-3: #91C8A5;
-  --sm-cat-4: #E6BA6D;
-  --sm-cat-5: #C2A5DE;
-  --sm-shadow-float: 0 1px 0 var(--sm-rule), 0 6px 16px rgb(0 0 0 / 40%);
+  --sm-shadow-float: 0 0 0 1px var(--sm-rule), 0 12px 40px rgb(0 0 0 / 60%);
 }
 @media (max-width: 1199px) {
-  :root { --sm-sidebar: var(--sm-sidebar-compact); --sm-content-padding: 24px; }
-}
-@media (max-width: 1099px) {
-  :root { --sm-content-padding: 16px; }
+  :root { --sm-content-padding: 28px; --sm-type-page: 52px; --sm-type-display: 68px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root { --sm-duration-fast: 0ms; --sm-duration-control: 0ms; --sm-duration-panel: 0ms; --sm-duration-focus: 0ms; }
+  :root { --sm-duration-fast: 0ms; --sm-duration-control: 0ms; }
 }
 :root[data-reduced-motion='true'] {
-  --sm-duration-fast: 0ms; --sm-duration-control: 0ms; --sm-duration-panel: 0ms; --sm-duration-focus: 0ms;
+  --sm-duration-fast: 0ms; --sm-duration-control: 0ms;
 }

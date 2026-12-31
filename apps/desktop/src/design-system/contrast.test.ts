@@ -1,6 +1,6 @@
 // @vitest-environment node
 // WCAG 2.2 contrast checks for the design tokens, in both themes.
-// Token drift that breaks a pair fails CI (Redesign brief §3.2, A20).
+// Token drift that breaks a pair fails CI.
 // Read from disk: Vitest stubs CSS imports, including `?raw`.
 import { readFileSync } from "node:fs";
 
@@ -66,6 +66,11 @@ const PAIRS: [string, string, number, string][] = [
   ["--sm-wave", "--sm-paper", 3, "unplayed waveform (graphical object)"],
   ["--sm-wave-played", "--sm-paper", 3, "played waveform (graphical object)"],
   ["--sm-danger", "--sm-paper", 4.5, "error text"],
+  // Floating surfaces and grey pills carry the same text as the page.
+  ["--sm-muted", "--sm-raised", 4.5, "secondary text on floating surfaces"],
+  ["--sm-muted", "--sm-inset", 4.5, "secondary text on grey pills"],
+  ["--sm-danger", "--sm-raised", 4.5, "error text on floating surfaces"],
+  ["--sm-rule-strong", "--sm-raised", 3, "slider track on floating surfaces"],
   // Fills must be distinguishable from the surface they sit on.
   ["--sm-hover", "--sm-paper", 1.12, "hover fill on paper"],
   ["--sm-selected", "--sm-paper", 1.18, "selected fill on paper"],
