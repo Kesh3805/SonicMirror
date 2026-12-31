@@ -1,26 +1,44 @@
+/* Unloaded, the player is a remark beside the dock, not a control. */
 .sm-player {
-  display: flex;
-  align-items: center;
-  padding-inline: var(--sm-space-4);
-  border-top: var(--sm-line) solid var(--sm-rule-quiet);
-  background: var(--sm-subtle);
-  min-width: 0;
+  font-size: var(--sm-type-small);
+}
+
+.sm-player:not([data-loaded]) {
+  padding: var(--sm-space-2) var(--sm-space-4);
+  border-radius: var(--sm-radius-round);
+  background: var(--sm-paper);
 }
 
 .sm-player[data-loaded] {
-  display: grid;
-  grid-template-columns: minmax(140px, 1fr) minmax(0, 2.4fr) minmax(120px, 1fr);
-  gap: var(--sm-space-4);
+  flex: 0 1 860px;
+  display: flex;
+  align-items: center;
+  gap: var(--sm-space-3);
+  min-width: 0;
+  height: var(--sm-dock);
+  padding: 6px var(--sm-space-4) 6px 6px;
+  border-radius: var(--sm-radius-round);
+  background: var(--sm-raised);
+  box-shadow: var(--sm-shadow-float);
+}
+
+.sm-player .sm-own-stage {
+  width: 48px;
 }
 
 .sm-player-empty,
 .sm-player-artist {
-  font-size: var(--sm-type-small);
   color: var(--sm-muted);
 }
 
 .sm-player-track {
-  min-width: 0;
+  flex: 1 1 160px;
+  min-width: 90px;
+}
+
+/* A blind pair has no disc, which would give it away. */
+.sm-player-track:first-child {
+  padding-left: var(--sm-space-4);
 }
 
 .sm-player-title,
@@ -33,13 +51,7 @@
 }
 
 .sm-player-title {
-  font-size: var(--sm-type-small);
-  color: var(--sm-ink);
-  text-decoration: none;
-}
-
-.sm-player-title:hover {
-  text-decoration: underline;
+  font-weight: var(--sm-weight-bold);
 }
 
 .sm-player-artist,
@@ -61,9 +73,12 @@
   min-width: 0;
 }
 
+.sm-player-transport {
+  flex: 3 1 260px;
+}
+
 .sm-player-side {
-  justify-content: flex-end;
-  gap: var(--sm-space-4);
+  flex: none;
 }
 
 .sm-player-button {
@@ -72,14 +87,9 @@
   padding: 0;
 }
 
-.sm-player-loop[aria-pressed="true"] {
-  background: var(--sm-selected);
-  box-shadow: inset 0 calc(var(--sm-mark) * -1) 0 var(--sm-ink);
-}
-
 .sm-player-time {
   flex: none;
-  min-width: 5ch;
+  min-width: 4.5ch;
   font-size: var(--sm-type-label);
   text-align: right;
 }
@@ -89,13 +99,12 @@
 }
 
 .sm-player-passage {
-  flex: none;
-  font-size: var(--sm-type-num-sm);
+  font-size: var(--sm-type-label);
   white-space: nowrap;
 }
 
 .sm-player-volume {
-  flex: 0 1 120px;
+  width: 104px;
   color: var(--sm-muted);
 }
 
@@ -103,77 +112,53 @@
   flex: none;
 }
 
-/* A thin ink track with a small round thumb; the hit area stays 32px tall. */
-.sm-range {
-  appearance: none;
-  min-width: 0;
-  width: 100%;
-  height: var(--sm-target-min);
-  margin: 0;
-  background: linear-gradient(
-      to right,
-      var(--sm-ink) var(--sm-range, 0%),
-      var(--sm-rule-strong) var(--sm-range, 0%)
-    )
-    center / 100% 2px no-repeat;
-  cursor: pointer;
+@media (max-width: 1099px) {
+  .sm-player-volume {
+    width: 80px;
+  }
 }
 
-.sm-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--sm-radius-round);
-  background: var(--sm-ink);
+/* A passage needs its times more than the volume needs a long slider. */
+.sm-player:has(.sm-player-passage) .sm-player-volume {
+  width: 72px;
 }
 
-/* Oxide marks the playhead wherever it appears. */
-.sm-player-seek::-webkit-slider-thumb {
-  width: 4px;
-  height: 16px;
-  border-radius: 0;
-  background: var(--sm-accent);
-}
-
-.sm-range:focus-visible {
-  outline: var(--sm-focus-width) solid var(--sm-focus);
-  outline-offset: calc(var(--sm-focus-width) * -1);
+/* The play button sits in the hub of a disc. */
+.sm-playable {
+  position: relative;
 }
 
 .sm-play-icon {
-  width: var(--sm-control);
-  height: 100%;
-  min-height: 28px;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: clamp(28px, 44%, 48px);
+  height: auto;
+  aspect-ratio: 1;
   padding: 0;
-  color: var(--sm-muted);
+  translate: -50% -50%;
+  background: var(--sm-ink);
+  color: var(--sm-paper);
+  opacity: 0;
 }
 
-.sm-play-icon:hover:not(:disabled) {
-  color: var(--sm-ink);
+.sm-play-icon svg {
+  width: 42%;
+  height: 42%;
 }
 
+:is(.sm-card, tr, li):hover .sm-play-icon,
+.sm-playable:hover .sm-play-icon,
+.sm-play-icon:focus-visible,
 .sm-play-icon[data-running] {
-  color: var(--sm-accent);
+  opacity: 1;
 }
 
 .sm-play-icon:disabled {
-  color: var(--sm-rule-strong);
-  background: none;
-  border-color: transparent;
+  opacity: 0;
 }
 
-/* The last column always has room for a passage, so setting one does not move
-   the transport under the pointer. */
-@media (max-width: 1099px) {
-  .sm-player[data-loaded] {
-    grid-template-columns: minmax(100px, 1fr) minmax(0, 2.4fr) minmax(204px, auto);
-  }
-
-  .sm-player-volume {
-    flex-basis: 80px;
-  }
-}
-
-.sm-player-switch {
-  flex: none;
+.sm-play-needle {
+  width: 72px;
+  height: 72px;
+  padding: 0;
 }

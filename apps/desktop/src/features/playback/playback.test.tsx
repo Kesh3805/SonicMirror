@@ -88,7 +88,7 @@ describe("PlaybackStrip", () => {
     const pair = { side: "b", matched: true, blind: false, first: null, trackIds: ["x", "a"] };
     act(() => accept({ ...loaded, pair } as PlaybackState));
     const { container } = show(<PlaybackStrip />);
-    expect(screen.getByRole("link", { name: "B · Drone Study" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "B: Drone Study" })).toBeInTheDocument();
     expect(screen.getByText("Loudness matched")).toBeInTheDocument();
     fireEvent.keyDown(document.body, { code: "Space" });
     expect(control).toHaveBeenLastCalledWith({ type: "switch" });
