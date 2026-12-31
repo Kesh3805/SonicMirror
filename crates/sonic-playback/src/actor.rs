@@ -7,6 +7,8 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use thread_priority::{ThreadPriority, set_current_thread_priority};
+
 use crate::feeder::{Feeder, Passage};
 use crate::monitor::Band;
 use crate::ring::Shared;
@@ -699,6 +701,9 @@ impl Player {
         std::thread::Builder::new()
             .name("sonic-playback".into())
             .spawn(move || {
+                // Ahead of analysis, which would otherwise take every core. A
+                // system that refuses (Linux may) still plays, less safely.
+                let _ = set_current_thread_priority(ThreadPriority::Max);
                 Actor::new(output()).serve(&receiver, |s| {
                     latest
                         .lock()
