@@ -17,6 +17,8 @@ import { NO_ARTIST } from "../../lib/tags";
 import { formatDistance } from "../atlas/neighbours";
 import { UNAVAILABLE_REASONS } from "../observatory/featureCatalog";
 import { PlayButton } from "../playback/PlayButton";
+import { usePlayback } from "../playback/playback";
+import { ListenPanel } from "./ListenPanel";
 import { TrackPicker } from "./TrackPicker";
 import { formatDifference, formatValue, groupRows, infoFor, joinUnit } from "./format";
 import "./compare.css";
@@ -33,6 +35,8 @@ export function ComparePage() {
   const a = params.get("a");
   const b = params.get("b");
   const [picking, setPicking] = useState<Side | null>(null);
+  // Everything that could tell the recordings apart steps aside.
+  const blind = usePlayback().pair?.blind ?? false;
 
   const set = (next: { a: string | null; b: string | null }) => {
     const p = new URLSearchParams();
@@ -58,7 +62,7 @@ export function ComparePage() {
             unit.
           </p>
         </div>
-        {a && b && (
+        {a && b && !blind && (
           <button
             type="button"
             className="sm-button sm-button-secondary"
@@ -70,10 +74,14 @@ export function ComparePage() {
         )}
       </header>
 
-      <div className="sm-compare-sides">
-        <SideHeader side="A" trackId={a} result={comparison.data?.left} onPick={setPicking} />
-        <SideHeader side="B" trackId={b} result={comparison.data?.right} onPick={setPicking} />
-      </div>
+      {!blind && (
+        <div className="sm-compare-sides">
+          <SideHeader side="A" trackId={a} result={comparison.data?.left} onPick={setPicking} />
+          <SideHeader side="B" trackId={b} result={comparison.data?.right} onPick={setPicking} />
+        </div>
+      )}
+
+      {(blind || (a && b && a !== b)) && <ListenPanel key={`${a}|${b}`} a={a} b={b} />}
 
       {a && a === b && (
         <p className="sm-compare-note" role="status">
@@ -81,7 +89,7 @@ export function ComparePage() {
         </p>
       )}
 
-      {comparison.isError ? (
+      {blind ? null : comparison.isError ? (
         <ErrorNotice error={comparison.error} onRetry={() => void comparison.refetch()} />
       ) : !a || !b ? (
         <p className="sm-compare-empty">

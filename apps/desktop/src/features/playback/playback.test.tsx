@@ -84,6 +84,22 @@ describe("PlaybackStrip", () => {
     expect(control).toHaveBeenLastCalledWith({ type: "setLooping", looping: true });
   });
 
+  it("uses Space to switch a pair, and names nothing while it is blind", () => {
+    const pair = { side: "b", matched: true, blind: false, first: null, trackIds: ["x", "a"] };
+    act(() => accept({ ...loaded, pair } as PlaybackState));
+    const { container } = show(<PlaybackStrip />);
+    expect(screen.getByRole("link", { name: "B · Drone Study" })).toBeInTheDocument();
+    expect(screen.getByText("Loudness matched")).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { code: "Space" });
+    expect(control).toHaveBeenLastCalledWith({ type: "switch" });
+
+    const blind = { ...pair, side: "first", blind: true, trackIds: null };
+    act(() => accept({ ...loaded, track: null, pair: blind } as PlaybackState));
+    expect(container).toHaveTextContent("Blind comparison");
+    expect(container).not.toHaveTextContent("Drone");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("names and clears a passage", () => {
     act(() =>
       accept({ ...loaded, passage: { startMs: 60_000, endMs: 62_500 }, looping: true }),

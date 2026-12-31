@@ -173,3 +173,7 @@
     flex-basis: 80px;
   }
 }
+
+.sm-player-switch {
+  flex: none;
+}

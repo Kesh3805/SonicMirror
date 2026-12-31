@@ -266,3 +266,41 @@ span.sm-compare-reason {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Listening to the pair. */
+.sm-listen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-3);
+  padding-bottom: var(--sm-space-6);
+  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
+}
+
+.sm-listen-controls,
+.sm-listen-switch,
+.sm-listen-match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm-space-2);
+}
+
+.sm-listen-controls {
+  gap: var(--sm-space-3);
+}
+
+.sm-listen-match {
+  min-height: var(--sm-control);
+}
+
+.sm-listen-switch [aria-pressed="true"] {
+  background: var(--sm-selected);
+  box-shadow: inset 0 calc(var(--sm-mark) * -1) 0 var(--sm-ink);
+}
+
+.sm-listen-caption {
+  padding-bottom: var(--sm-space-2);
+  font-size: var(--sm-type-label);
+  color: var(--sm-muted);
+  text-align: left;
+}

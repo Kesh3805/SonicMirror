@@ -1,4 +1,4 @@
-import { Pause, Play, Repeat, Square, Volume2, X } from "lucide-react";
+import { ArrowLeftRight, Pause, Play, Repeat, Square, Volume2, X } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router";
 import type { PlaybackState } from "../../ipc/types";
@@ -12,8 +12,8 @@ import "./playback.css";
 const USES_SPACE =
   "a, button, input, select, textarea, summary, dialog, [contenteditable], [role=dialog]";
 
-/** Space plays and pauses from anywhere that does not need the key itself. */
-function useSpaceToggle(enabled: boolean) {
+/** What Space does from anywhere that does not need the key itself. */
+function useSpace(enabled: boolean, action: () => void) {
   useEffect(() => {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
@@ -21,11 +21,11 @@ function useSpaceToggle(enabled: boolean) {
       if (e.target instanceof Element && e.target.closest(USES_SPACE)) return;
       if (document.querySelector("[aria-modal=true]")) return;
       e.preventDefault();
-      player.toggle();
+      action();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [enabled]);
+  }, [enabled, action]);
 }
 
 function Scrubber({ durationMs }: { durationMs: number | null }) {
@@ -54,9 +54,12 @@ function Scrubber({ durationMs }: { durationMs: number | null }) {
   );
 }
 
+const SIDE_NAME = { a: "A", b: "B", first: "1", second: "2" } as const;
+
 /** What assistive technology hears when playback changes; never the position. */
 function announcement(s: PlaybackState): string {
-  const title = s.track?.title ?? "";
+  const side = s.pair ? `${SIDE_NAME[s.pair.side]} ` : "";
+  const title = side + (s.track?.title ?? "");
   if (s.status === "playing") return `Playing ${title}`;
   if (s.status === "paused") return `Paused ${title}`;
   if (s.status === "ended") return `Finished ${title}`;
@@ -69,10 +72,12 @@ function announcement(s: PlaybackState): string {
  */
 export function PlaybackStrip() {
   const state = usePlayback();
-  const { track, status, passage, looping, volume, error } = state;
-  useSpaceToggle(track !== null);
+  const { track, pair, status, passage, looping, volume, error } = state;
+  const loaded = track !== null || pair !== null;
+  // With a pair loaded, comparing is what the key is for.
+  useSpace(loaded, pair ? player.switchSide : player.toggle);
 
-  if (!track) {
+  if (!loaded) {
     return (
       <footer className="sm-player" aria-label="Playback">
         {error ? (
@@ -90,15 +95,26 @@ export function PlaybackStrip() {
   return (
     <footer className="sm-player" aria-label="Playback" data-loaded="">
       <div className="sm-player-track">
-        <Link to={`/tracks/${track.id}`} className="sm-player-title" title={track.title}>
-          {track.title}
-        </Link>
+        {track ? (
+          <Link to={`/tracks/${track.id}`} className="sm-player-title" title={track.title}>
+            {pair && `${SIDE_NAME[pair.side]} · `}
+            {track.title}
+          </Link>
+        ) : (
+          <span className="sm-player-title">Blind comparison</span>
+        )}
         {error ? (
           <p className="sm-player-error" role="alert">
             {error.message}
           </p>
         ) : (
-          <p className="sm-player-artist">{track.artist ?? NO_ARTIST}</p>
+          <p className="sm-player-artist">
+            {pair
+              ? pair.matched
+                ? "Loudness matched"
+                : "Loudness not matched"
+              : (track?.artist ?? NO_ARTIST)}
+          </p>
         )}
       </div>
 
@@ -107,7 +123,7 @@ export function PlaybackStrip() {
           type="button"
           className="sm-button sm-button-primary sm-player-button"
           aria-label={running ? "Pause" : "Play"}
-          title={running ? "Pause (Space)" : "Play (Space)"}
+          title={(running ? "Pause" : "Play") + (pair ? "" : " (Space)")}
           onClick={player.toggle}
         >
           {running ? (
@@ -139,6 +155,18 @@ export function PlaybackStrip() {
       </div>
 
       <div className="sm-player-side">
+        {pair && (
+          <button
+            type="button"
+            className="sm-button sm-button-secondary sm-player-switch sm-data"
+            aria-label={`Hearing ${SIDE_NAME[pair.side]}. Switch to the other recording`}
+            title="Switch recording (Space)"
+            onClick={player.switchSide}
+          >
+            {SIDE_NAME[pair.side]}
+            <ArrowLeftRight size={14} aria-hidden="true" />
+          </button>
+        )}
         {passage && (
           <span className="sm-player-passage sm-data">
             {formatTimecode(passage.startMs)}–{formatTimecode(passage.endMs)}

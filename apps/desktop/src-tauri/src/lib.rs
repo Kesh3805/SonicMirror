@@ -64,7 +64,9 @@ pub fn run() {
             commands::collections_delete,
             commands::collections_add_tracks,
             commands::collections_remove_tracks,
+            playback::comparison_match_levels,
             playback::playback_load,
+            playback::playback_load_pair,
             playback::playback_control,
             playback::playback_get_state,
         ])

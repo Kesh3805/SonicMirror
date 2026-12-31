@@ -249,11 +249,56 @@ export interface Passage {
   endMs: number;
 }
 
+/** The recording of a pair being heard: by name, or in a blind pair by number. */
+export type PairSide = "a" | "b" | "first" | "second";
+
+export interface PlaybackPair {
+  side: PairSide;
+  matched: boolean;
+  blind: boolean;
+  /** Which recording was the first one, once revealed. */
+  first: "a" | "b" | null;
+  /** A and B; null while blind. */
+  trackIds: [string, string] | null;
+}
+
+/** Levels of one recording over the stretch that is compared. */
+export interface Levels {
+  channels: number;
+  sampleRateHz: number;
+  /** Loudness of the stereo signal that is played. */
+  playedLufs: number | null;
+  /** Loudness of the file's own channels. */
+  nativeLufs: number | null;
+  reason: string | null;
+  samplePeakDbfs: number | null;
+  truePeakDbtp: number | null;
+}
+
+export interface LevelMatch {
+  left: Levels;
+  right: Levels;
+  matched: { targetLufs: number; gainsDb: [number, number]; loweredDb: number } | null;
+}
+
+export interface PairOptions {
+  gainsDb?: [number, number];
+  blind?: boolean;
+  /** Start with B. */
+  second?: boolean;
+  positionMs?: number;
+  passage?: Passage;
+  looping?: boolean;
+}
+
 /** Native playback state; `revision` moves on every change but the position. */
 export interface PlaybackState {
   revision: number;
   status: PlaybackStatus;
+  /** The recording being heard; null in a blind pair. */
   track: { id: string; title: string; artist: string | null } | null;
+  /** Two recordings on one timeline, if a pair is loaded. */
+  pair: PlaybackPair | null;
   positionMs: number;
   durationMs: number | null;
   passage: Passage | null;
@@ -272,4 +317,6 @@ export type PlaybackControl =
   | { type: "seek"; positionMs: number }
   | { type: "setPassage"; passage: Passage | null }
   | { type: "setLooping"; looping: boolean }
-  | { type: "setVolume"; volume: number };
+  | { type: "setVolume"; volume: number }
+  | { type: "switch" }
+  | { type: "reveal" };

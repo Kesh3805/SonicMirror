@@ -7,7 +7,9 @@ import type {
   AtlasSnapshot,
   CollectionSummary,
   LibraryActivity,
+  LevelMatch,
   MembershipChange,
+  PairOptions,
   Passage,
   PlaybackControl,
   PlaybackState,
@@ -101,6 +103,10 @@ export const ipc = {
     trackId: string,
     options: { positionMs?: number; passage?: Passage; looping?: boolean } = {},
   ) => call<null>("playback_load", { trackId, ...options }),
+  matchLevels: (leftTrackId: string, rightTrackId: string, passage: Passage | null) =>
+    call<LevelMatch>("comparison_match_levels", { leftTrackId, rightTrackId, passage }),
+  loadPair: (leftTrackId: string, rightTrackId: string, options: PairOptions) =>
+    call<null>("playback_load_pair", { leftTrackId, rightTrackId, options }),
   controlPlayback: (control: PlaybackControl) => call<null>("playback_control", { control }),
   getPlaybackState: () => call<PlaybackState>("playback_get_state"),
 };
