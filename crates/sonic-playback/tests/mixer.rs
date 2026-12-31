@@ -279,3 +279,118 @@ fn sweeping_across_every_codec_is_clean() {
     assert!(step < 0.032, "step {step}");
     assert_eq!(rig.shared.underruns(), 0);
 }
+
+/// Two ramps with distinct slopes: any slip between them would show.
+#[test]
+fn a_pair_switches_in_place_without_a_click() {
+    let dir = Scratch::new("pair");
+    #[allow(clippy::cast_precision_loss)]
+    let ramp = |slope: f32| -> Vec<f32> { (0..96_000).map(|i| i as f32 * slope).collect() };
+    let (up, down) = (ramp(5e-6), ramp(-5e-6));
+    let mut rig = Rig::new();
+    rig.feeder.load(&dir.wav("up.wav", &up, RATE)).unwrap();
+    rig.feeder
+        .pair(&dir.wav("down.wav", &down, RATE), 0.0)
+        .unwrap();
+    rig.feeder.seek(0).unwrap();
+    rig.shared.set_gains([1.0, 0.5]);
+    let mut out = Vec::new();
+    for turn in 0..40 {
+        rig.shared.set_second(turn % 2 == 1);
+        out.extend(rig.render(2_000));
+        let at = out.len() - 1;
+        let expected = if turn % 2 == 1 {
+            down[at] * 0.5
+        } else {
+            up[at]
+        };
+        assert!((out[at][0] - expected).abs() < EPS, "turn {turn}");
+    }
+    assert!(largest_step(&out) < 0.8 * FADE_STEP + EPS);
+    assert_eq!(rig.position(), Some(80_000));
+    assert_eq!(rig.shared.underruns(), 0);
+}
+
+#[test]
+fn a_pair_keeps_its_offset_through_seeks_loops_and_sample_rates() {
+    let dir = Scratch::new("offset");
+    // B is A recorded at another rate, starting 250 ms earlier.
+    let tone = |rate: u32, lead: f64| -> Vec<f32> {
+        (0..rate * 3)
+            .map(|i| {
+                let t = f64::from(i) / f64::from(rate) - lead;
+                #[allow(clippy::cast_possible_truncation)]
+                let x = (std::f64::consts::TAU * 200.0 * t).sin() as f32;
+                x * 0.5
+            })
+            .collect()
+    };
+    let mut rig = Rig::new();
+    rig.feeder
+        .load(&dir.wav("a.wav", &tone(RATE, 0.0), RATE))
+        .unwrap();
+    rig.feeder
+        .pair(&dir.wav("b.wav", &tone(44_100, 0.25), 44_100), 250.0)
+        .unwrap();
+    rig.feeder.set_looping(true);
+    let passage = Passage {
+        start: 24_000,
+        end: 72_000,
+    };
+    rig.feeder.set_passage(Some(passage), 30_000).unwrap();
+    // Aligned copies cancel when one is inverted, wherever playback is.
+    rig.shared.set_gains([1.0, 1.0]);
+    let mut other = Rig::new();
+    let (a, b) = (
+        dir.wav("a2.wav", &tone(RATE, 0.0), RATE),
+        dir.wav("b2.wav", &tone(44_100, 0.25), 44_100),
+    );
+    other.feeder.load(&a).unwrap();
+    other.feeder.pair(&b, 250.0).unwrap();
+    other.feeder.set_looping(true);
+    other.feeder.set_passage(Some(passage), 30_000).unwrap();
+    other.shared.set_second(true);
+    let (heard_a, heard_b) = (rig.render(130_000), other.render(130_000));
+    let worst = heard_a
+        .iter()
+        .zip(&heard_b)
+        .skip(300)
+        .map(|(x, y)| (x[0] - y[0]).abs())
+        .fold(0.0, f32::max);
+    assert!(worst < 0.01, "apart by {worst}");
+}
+
+#[test]
+fn a_pair_ends_where_the_shorter_recording_does() {
+    let dir = Scratch::new("shorter");
+    for (a, b) in [(30_000, 9_000), (9_000, 30_000)] {
+        let mut rig = Rig::new();
+        rig.feeder.load(&dir.level("a.wav", 0.2, a)).unwrap();
+        rig.feeder.pair(&dir.level("b.wav", 0.3, b), 0.0).unwrap();
+        rig.feeder.seek(0).unwrap();
+        rig.render(12_000);
+        assert!(rig.ended());
+        assert_eq!(rig.position(), Some(9_000));
+        assert_eq!(rig.shared.underruns(), 0);
+    }
+}
+
+#[test]
+fn every_codec_pairs_with_every_other() {
+    for (i, name) in FIXTURES.iter().enumerate() {
+        let mut rig = Rig::new();
+        rig.feeder.load(&fixture(name)).unwrap();
+        rig.feeder
+            .pair(&fixture(FIXTURES[(i + 1) % FIXTURES.len()]), 0.0)
+            .unwrap();
+        rig.feeder.seek(10_000).unwrap();
+        let mut out = Vec::new();
+        for turn in 0..10 {
+            rig.shared.set_second(turn % 2 == 1);
+            out.extend(rig.render(3_000));
+        }
+        let step = largest_step(&out);
+        assert!(step < 0.034, "{name}: step {step}");
+        assert_eq!(rig.shared.underruns(), 0);
+    }
+}

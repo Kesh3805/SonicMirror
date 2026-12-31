@@ -18,7 +18,17 @@ const VOLUME_SECONDS: f32 = 0.02;
 /// begin on a buffer that is about to run dry (21 ms at 48 kHz).
 const PRIME_BLOCKS: usize = 4;
 
-/// Renders one deck.
+/// What the control side asks for, read once per callback.
+#[derive(Clone, Copy)]
+struct Wanted {
+    generation: u32,
+    playing: bool,
+    volume: f32,
+    second: f32,
+    gains: [f32; 2],
+}
+
+/// Renders one deck: a recording, or two locked together of which one is heard.
 #[derive(Debug)]
 pub struct Mixer {
     ring: Consumer<Block>,
@@ -31,8 +41,12 @@ pub struct Mixer {
     fade_step: f32,
     volume: f32,
     volume_step: f32,
-    /// Last source frame, held while fading out when nothing else is left.
-    held: Frame,
+    /// Crossfade between the recordings of a pair: 0 is the first, 1 the second.
+    second: f32,
+    gains: [f32; 2],
+    /// Last source frame of each recording, held while fading out when nothing
+    /// else is left.
+    held: [Frame; 2],
     /// Enough audio was queued to start this run.
     primed: bool,
     /// The final block has been consumed.
@@ -53,7 +67,9 @@ impl Mixer {
             fade: 0.0,
             fade_step: 1.0 / (FADE_SECONDS * rate).max(1.0),
             volume_step: 1.0 / (VOLUME_SECONDS * rate).max(1.0),
-            held: [0.0; 2],
+            second: 0.0,
+            gains: [1.0; 2],
+            held: [[0.0; 2]; 2],
             primed: false,
             finished: false,
         }
@@ -61,24 +77,32 @@ impl Mixer {
 
     /// Fill `out` with the next frames.
     pub fn render(&mut self, out: &mut [Frame]) {
-        let target = self.shared.generation();
-        let playing = self.shared.playing();
-        let volume = self.shared.volume();
+        let wanted = Wanted {
+            generation: self.shared.generation(),
+            playing: self.shared.playing(),
+            volume: self.shared.volume(),
+            second: f32::from(u8::from(self.shared.second())),
+            gains: self.shared.gains(),
+        };
         for slot in out.iter_mut() {
-            *slot = self.next(target, playing, volume);
+            *slot = self.next(&wanted);
         }
         self.shared.set_silent(self.fade <= 0.0);
         self.shared.advance_clock(out.len() as u64);
     }
 
-    fn next(&mut self, target: u32, playing: bool, volume: f32) -> Frame {
-        if self.fade <= 0.0 && self.generation != target {
-            self.adopt(target);
+    fn next(&mut self, wanted: &Wanted) -> Frame {
+        if self.fade <= 0.0 && self.generation != wanted.generation {
+            self.adopt(wanted);
         }
         let step = self.volume_step;
-        self.volume += (volume - self.volume).clamp(-step, step);
+        self.volume += (wanted.volume - self.volume).clamp(-step, step);
+        for (gain, target) in self.gains.iter_mut().zip(wanted.gains) {
+            *gain += (target - *gain).clamp(-step, step);
+        }
+        self.second += (wanted.second - self.second).clamp(-self.fade_step, self.fade_step);
 
-        let leaving = self.generation != target || !playing;
+        let leaving = self.generation != wanted.generation || !wanted.playing;
         if self.fade <= 0.0 && (leaving || !self.ready()) {
             return [0.0; 2];
         }
@@ -91,17 +115,23 @@ impl Mixer {
             (self.fade + self.fade_step).min(1.0)
         };
         let gain = self.fade * self.volume;
-        [self.held[0] * gain, self.held[1] * gain]
+        let [a, b] = self.held;
+        let of_a = gain * self.gains[0] * (1.0 - self.second);
+        let of_b = gain * self.gains[1] * self.second;
+        std::array::from_fn(|side| a[side] * of_a + b[side] * of_b)
     }
 
-    /// Switch to `target`, dropping everything queued for older generations.
-    fn adopt(&mut self, target: u32) {
+    /// Switch to the wanted generation, dropping everything queued for older
+    /// ones. Nothing is audible now, so the mix can jump.
+    fn adopt(&mut self, wanted: &Wanted) {
+        self.second = wanted.second;
+        self.gains = wanted.gains;
         self.current = None;
         self.cursor = 0;
         self.primed = false;
         self.finished = false;
-        self.held = [0.0; 2];
-        self.generation = target;
+        self.held = [[0.0; 2]; 2];
+        self.generation = wanted.generation;
         self.discard_superseded();
     }
 
@@ -134,12 +164,12 @@ impl Mixer {
         self.primed
     }
 
-    /// Advance one source frame into `held`. False when there is none.
+    /// Advance one frame of each recording into `held`. False when there is none.
     fn pull(&mut self) -> bool {
         loop {
             if let Some(block) = &self.current {
                 if self.cursor < usize::from(block.len) {
-                    self.held = block.frames[self.cursor];
+                    self.held = [block.frames[self.cursor], block.other[self.cursor]];
                     self.cursor += 1;
                     self.shared
                         .publish(self.generation, block.position + self.cursor as u64);

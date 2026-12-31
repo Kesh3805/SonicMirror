@@ -19,10 +19,13 @@ mod ring;
 mod state;
 
 pub use actor::{Actor, Command, Output, Player};
-pub use control::Control;
+pub use control::{Control, PairOptions};
 #[cfg(feature = "device")]
 pub use device::DeviceOutput;
 pub use feeder::{Feeder, Passage, deck};
 pub use mixer::Mixer;
 pub use ring::{BLOCK_FRAMES, Frame, Shared};
-pub use state::{ErrorInfo, PassageMs, PlaybackError, PlaybackState, Status, Track, TrackSummary};
+pub use state::{
+    ErrorInfo, Pair, PairState, PassageMs, PlaybackError, PlaybackState, Side, Status, Track,
+    TrackSummary,
+};
