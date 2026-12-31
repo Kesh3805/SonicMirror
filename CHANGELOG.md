@@ -13,6 +13,12 @@ All notable changes to this project are documented here. The format follows
   survives closing the app, and picks up where it stopped after a crash. Unreadable files are
   named, failed tracks say why and can be tried again, and importing the same folder again
   finds new, changed and deleted files. See ADR-007. Catalog schema version 4.
+- A/B listening in Compare: both recordings play on one timeline and Space switches between
+  them in place, without a gap or click. Loudness is matched by turning the louder one down by
+  a fixed gain, measured per BS.1770 over the passage on the stereo signal you actually hear,
+  and lowered further if a true peak would pass −1 dBTP. Sample peak, true peak and the
+  loudness of the file's own channels are listed separately. A blind trial hides which
+  recording is which, from the interface too, until you have chosen. See ADR-018.
 - Quick first pass: every imported track is sampled in four short excerpts before any is
   analyzed in full, so a new library can be searched by texture early. The Observatory names
   the excerpts, keeps the values apart from full measurements, lists tracks with similar
