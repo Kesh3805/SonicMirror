@@ -39,8 +39,9 @@ const STEADY_SHARE: f64 = 0.6;
 const MIN_CYCLES: f64 = 4.0;
 const MIN_EVENTS: usize = 4;
 const MAX_EVENTS: usize = 512;
-/// Onsets weaker than this (mean dB of rise) are not events.
-const MIN_ONSET: f64 = 0.5;
+/// Onsets weaker than this are not events, in dB of rise summed over the bands.
+/// Noise and drones reach 6 by chance; strokes start well above 20.
+const MIN_ONSET: f64 = 8.0;
 
 pub type Onsets = [f32; ONSET_BANDS];
 
@@ -573,16 +574,12 @@ mod tests {
         for signal in [
             synth::silence(SR, 20.0),
             synth::sine(SR, 20.0, 440.0, 0.5),
+            synth::white_noise(SR, 20.0, 0.5, 4),
+            synth::chirp(SR, 20.0, 100.0, 8000.0, 0.5),
             Vec::new(),
         ] {
             assert_eq!(reading(&signal).rhythm, Rhythm::TooFewEvents);
         }
-        let noise = reading(&synth::white_noise(SR, 20.0, 0.5, 4));
-        assert!(noise.recurrence < MIN_RECURRENCE, "{}", noise.recurrence);
-        assert!(!matches!(
-            noise.rhythm,
-            Rhythm::Cycle(_) | Rhythm::Pattern(_)
-        ));
     }
 
     #[test]
