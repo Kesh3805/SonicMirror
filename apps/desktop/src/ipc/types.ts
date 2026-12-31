@@ -40,6 +40,8 @@ export interface TrackRecord {
   pulseAvailable: boolean;
   /** It has full measurements, even while newer ones are being made. */
   measured: boolean;
+  /** Pitch classes were measured, so its harmony can be read. */
+  harmonyAvailable: boolean;
 }
 
 /** The quick first pass: texture measured from a few excerpts only. */
@@ -94,6 +96,43 @@ export interface SpectrogramView {
 export interface PartView {
   waveform: WaveformView;
   spectrogram: SpectrogramView;
+}
+
+/** A key that pitches suggest: tonic 0 is C, 11 is B. */
+export interface KeyView {
+  tonic: number;
+  minor: boolean;
+}
+
+/** What happens within a track; lanes have one value per column. */
+export interface LanesView {
+  durationMs: number;
+  novelty: (number | null)[];
+  harmonicChange: (number | null)[];
+  /** Low, middle and high band; the strongest onset of all is 1. */
+  onsets: number[][];
+  sections: { startMs: number; endMs: number; key: KeyView | null }[];
+  repeats: { lengthMs: number; startsMs: number[]; similarity: number }[];
+  key: KeyView | null;
+  structureVersion: string;
+  tonalVersion: string;
+}
+
+export interface RhythmView {
+  rhythm:
+    | { kind: "cycle"; cycleMs: number; marked: boolean; accents: number[][] }
+    | { kind: "pattern" }
+    | { kind: "gesture"; eventsMs: number[]; waits: number[] }
+    | { kind: "tooFewEvents" };
+  recurrence: number;
+  algorithmVersion: string;
+}
+
+/** Similarity of every two moments, row by row, from 0 to 255. */
+export interface SimilarityMapView {
+  durationMs: number;
+  size: number;
+  cells: number[];
 }
 
 /** A track split by median filtering: a derived estimate, not its stems. */

@@ -41,7 +41,11 @@ export function Lenses({ track }: { track: TrackRecord }) {
       r.pulseAvailable,
       r.pulseAvailable ? "Tempo estimated" : analyzed ? "No steady pulse found" : "Not measured yet",
     ],
-    ["Harmony", r.harmonyAvailable, "Not measured by this version"],
+    [
+      "Harmony",
+      r.harmonyAvailable,
+      r.harmonyAvailable ? "Pitches measured" : analyzed ? "No pitches measured" : "Not measured yet",
+    ],
   ];
   return (
     <dl className="sm-lenses" aria-label="What this track can answer">

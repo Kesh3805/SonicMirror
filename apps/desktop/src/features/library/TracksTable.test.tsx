@@ -25,6 +25,7 @@ const base: TrackRecord = {
   textureCoverage: "full",
   pulseAvailable: false,
   measured: true,
+  harmonyAvailable: false,
 };
 
 function renderTable(tracks: TrackRecord[]) {

@@ -39,6 +39,7 @@ const track = (id: string, title: string): TrackRecord => ({
   textureCoverage: "full",
   pulseAvailable: false,
   measured: true,
+  harmonyAvailable: false,
 });
 
 const row = (over: Partial<ComparisonMeasurement>): ComparisonMeasurement => ({

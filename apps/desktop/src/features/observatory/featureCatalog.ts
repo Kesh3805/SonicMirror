@@ -2,7 +2,9 @@
 // honest explanations (PRD OBS-006). Explanations state limitations rather
 // than overclaiming what a number means.
 
-export type FeatureGroup = "Levels" | "Hearing" | "Spectrum" | "Rhythm" | "Technical";
+import { PITCH_CLASSES } from "../../lib/pitch";
+
+export type FeatureGroup = "Levels" | "Hearing" | "Spectrum" | "Harmony" | "Rhythm" | "Technical";
 
 export type FeatureFormat =
   | "decibels"
@@ -13,6 +15,7 @@ export type FeatureFormat =
   | "seconds"
   | "count"
   | "bpm"
+  | "cents"
   | "sampleRate"
   | "vector";
 
@@ -200,6 +203,22 @@ export const FEATURE_CATALOG: Record<string, FeatureInfo> = {
     explanation:
       "How much each MFCC coefficient varies over the recording. Higher spread means the timbre changes more over time.",
   },
+  chroma_mean: {
+    label: "Pitch classes",
+    group: "Harmony",
+    format: "vector",
+    components: PITCH_CLASSES,
+    counted: "pitch classes",
+    explanation:
+      "How strongly each of the twelve pitch classes sounds on average, whatever its octave. Overtones count too, so a single note also raises its fifth and third.",
+  },
+  tuning_offset: {
+    label: "Tuning",
+    group: "Harmony",
+    format: "cents",
+    explanation:
+      "How far the notes lie from concert pitch, A at 440 Hz, in hundredths of a semitone. It is found within half a semitone only: a recording tuned exactly a semitone lower reads as zero.",
+  },
   tempo_bpm: {
     label: "Tempo",
     group: "Rhythm",
@@ -228,11 +247,12 @@ export const FEATURE_CATALOG: Record<string, FeatureInfo> = {
   },
 };
 
-export const GROUP_ORDER: FeatureGroup[] = ["Levels", "Hearing", "Spectrum", "Rhythm", "Technical"];
+export const GROUP_ORDER: FeatureGroup[] = ["Levels", "Hearing", "Spectrum", "Harmony", "Rhythm", "Technical"];
 
 /** Human-readable reasons for diagnostic codes. */
 export const UNAVAILABLE_REASONS: Record<string, string> = {
   digital_silence: "The recording is digitally silent.",
+  no_common_tuning: "Its notes do not agree on one tuning.",
   empty_signal: "No samples were decoded.",
   signal_shorter_than_frame: "The recording is too short to analyze.",
   single_frame: "Too short to measure change over time.",

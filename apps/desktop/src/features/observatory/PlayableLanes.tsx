@@ -6,14 +6,19 @@ import { player, usePlayback, usePosition } from "../playback/playback";
 
 /** The signal lanes tied to playback. Kept apart from the page so the playhead
  *  can move every frame without re-rendering the measurements. */
-function useLane(trackId: string, playable: boolean) {
+export function useLane(trackId: string, playable: boolean) {
   const state = usePlayback();
   const position = usePosition();
   const loaded = state.track?.id === trackId;
+  const allowed = isNativeRuntime() && playable;
   return {
     positionMs: loaded ? position : undefined,
     passage: loaded ? state.passage : null,
-    onPlayFrom: isNativeRuntime() && playable
+    onLoop: allowed
+      ? (startMs: number, endMs: number) =>
+          player.play(trackId, { positionMs: startMs, passage: { startMs, endMs }, looping: true })
+      : undefined,
+    onPlayFrom: allowed
       ? (positionMs: number) =>
           player.play(trackId, {
             positionMs,
@@ -34,16 +39,12 @@ export function PlayableWaveform({
   /** False when the source file is gone; the measurements still show. */
   playable?: boolean;
 }) {
-  const lane = useLane(trackId, playable);
+  const { onLoop, ...lane } = useLane(trackId, playable);
   return (
     <WaveformCanvas
       view={view}
       {...lane}
-      onPassage={
-        lane.onPlayFrom &&
-        ((passage) =>
-          player.play(trackId, { positionMs: passage.startMs, passage, looping: true }))
-      }
+      onPassage={onLoop && (({ startMs, endMs }) => onLoop(startMs, endMs))}
     />
   );
 }

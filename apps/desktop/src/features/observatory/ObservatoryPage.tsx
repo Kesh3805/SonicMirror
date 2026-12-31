@@ -12,6 +12,8 @@ import { FEATURE_CATALOG } from "./featureCatalog";
 import { Lenses, Preview, SimilarTexture } from "./Lenses";
 import { MeasurementGrid, display, reasonFor } from "./MeasurementGrid";
 import { ProvenanceChain } from "./ProvenanceChain";
+import { OverTime } from "./OverTime";
+import { RhythmReading } from "./RhythmReading";
 import { SignalLanes } from "./SignalLanes";
 import { TrackDisc } from "./TrackDisc";
 import { spectrogramQuery } from "./queries";
@@ -77,6 +79,11 @@ function KeyFacts({ features }: { features: AudioFeature[] }) {
       })}
     </dl>
   );
+}
+
+function tempoOf(features: AudioFeature[]): number | null {
+  const tempo = features.find((f) => f.key === "tempo_bpm" && f.status === "valid");
+  return typeof tempo?.value === "number" ? tempo.value : null;
 }
 
 /** Longer titles are set smaller, so they stay beside the disc. */
@@ -187,6 +194,14 @@ export function ObservatoryPage() {
       {analysis.data && (
         <>
           <SignalLanes key={t.id} trackId={t.id} playable={unavailable === null} />
+
+          <OverTime key={`time-${t.id}`} trackId={t.id} playable={unavailable === null} />
+          <RhythmReading
+            key={`rhythm-${t.id}`}
+            trackId={t.id}
+            durationMs={t.durationMs ?? 0}
+            tempoBpm={tempoOf(analysis.data.features)}
+          />
 
           <section aria-label="Acoustic measurements">
             <MeasurementGrid features={analysis.data.features} />

@@ -1,0 +1,181 @@
+/* What happens within a track. Every row shares the waveform's gutter and time
+   axis, so a mark here stands under the same moment there. */
+.sm-time {
+  --sm-lane-gutter: 76px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-3);
+}
+
+.sm-time-row {
+  display: grid;
+  grid-template-columns: var(--sm-lane-gutter) minmax(0, 1fr);
+  align-items: end;
+}
+
+.sm-time-row h3 {
+  align-self: start;
+  font-size: var(--sm-type-label);
+  font-weight: inherit;
+  color: var(--sm-muted);
+}
+
+.sm-area {
+  display: block;
+  width: 100%;
+}
+
+.sm-stretches {
+  position: relative;
+  height: 32px;
+}
+
+/* A hair of paper between neighbours, so that sections do not run together. */
+.sm-stretch {
+  position: absolute;
+  inset-block: 0;
+  min-width: 6px;
+  padding: 0 var(--sm-space-2);
+  border: 0;
+  border-inline: 1px solid var(--sm-paper);
+  border-radius: 8px;
+  background: var(--sm-inset);
+  color: var(--sm-ink);
+  font: inherit;
+  font-size: var(--sm-type-label);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* A label shows whole or not at all. */
+.sm-stretch {
+  container-type: inline-size;
+}
+
+.sm-stretch span {
+  display: block;
+  white-space: nowrap;
+}
+
+@container (max-width: 56px) {
+  .sm-stretches .sm-stretch span {
+    visibility: hidden;
+  }
+}
+
+.sm-stretch:hover:enabled,
+.sm-stretch:focus-visible {
+  background: var(--sm-ink);
+  color: var(--sm-paper);
+}
+
+.sm-stretch:focus-visible {
+  outline: var(--sm-focus-width) solid var(--sm-focus);
+  outline-offset: var(--sm-focus-offset);
+  z-index: 1;
+}
+
+.sm-stretch:disabled {
+  cursor: default;
+}
+
+/* Boundaries and the playhead cross every row. */
+.sm-time-over {
+  position: absolute;
+  inset: 40px 0 28px var(--sm-lane-gutter);
+  pointer-events: none;
+}
+
+.sm-boundary {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--sm-rule-strong);
+}
+
+.sm-time > .sm-lane-axis-ticks {
+  margin-left: var(--sm-lane-gutter);
+}
+
+.sm-time-summary {
+  font-size: var(--sm-type-subhead);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.sm-time-more {
+  align-self: flex-start;
+}
+
+.sm-map {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--sm-space-6);
+  margin: 0;
+}
+
+.sm-map canvas {
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  outline: 1px solid var(--sm-rule-quiet);
+}
+
+.sm-map canvas[data-playable] {
+  cursor: pointer;
+}
+
+.sm-map figcaption {
+  max-width: 34ch;
+}
+
+.sm-rhythm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sm-space-10);
+}
+
+.sm-rhythm > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-2);
+  max-width: 52ch;
+}
+
+.sm-rhythm[data-kind="gesture"],
+.sm-rhythm[data-kind="pattern"],
+.sm-rhythm[data-kind="tooFewEvents"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sm-space-5);
+}
+
+.sm-cycle {
+  width: 280px;
+  height: 280px;
+}
+
+.sm-cycle-base {
+  fill: none;
+  stroke-opacity: 0.35;
+}
+
+.sm-cycle-start {
+  stroke: var(--sm-ink);
+  stroke-width: 2;
+}
+
+.sm-events {
+  position: relative;
+  height: 56px;
+  border-bottom: 1px solid var(--sm-rule);
+}
+
+.sm-events span {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: var(--sm-ink);
+}

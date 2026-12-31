@@ -6,7 +6,6 @@ export interface Readiness {
   playbackReady: boolean;
   textureSearchable: boolean;
   pulseAvailable: boolean;
-  /** No engine version measures harmony yet, so this is false for every track. */
   harmonyAvailable: boolean;
 }
 
@@ -15,6 +14,6 @@ export function readiness(t: TrackRecord): Readiness {
     playbackReady: t.availability === "available",
     textureSearchable: t.textureCoverage !== "none",
     pulseAvailable: t.pulseAvailable,
-    harmonyAvailable: false,
+    harmonyAvailable: t.harmonyAvailable,
   };
 }
