@@ -1,32 +1,38 @@
-/* Buttons (Redesign brief §4.7): 32px, square-cornered, 13px Geist medium.
-   One primary (oxide) per view; secondary is a hairline; quiet has no border. */
+/* Everything you press is a pill. One solid ink pill per view is the main
+   action; the rest are soft grey; quiet ones show themselves on hover. */
 .sm-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--sm-space-2);
   height: var(--sm-control);
-  min-height: var(--sm-target-min);
-  padding-inline: var(--sm-space-3);
-  border: var(--sm-line) solid transparent;
-  border-radius: var(--sm-radius-small);
+  padding-inline: var(--sm-space-4);
+  border: 0;
+  border-radius: var(--sm-radius-round);
   background: transparent;
   color: var(--sm-ink);
   font-size: var(--sm-type-small);
-  font-weight: var(--sm-weight-medium);
+  font-weight: var(--sm-weight-bold);
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color var(--sm-duration-fast) var(--sm-ease),
-    border-color var(--sm-duration-fast) var(--sm-ease);
+    background-color var(--sm-duration-fast),
+    scale var(--sm-duration-control) var(--sm-ease);
+}
+
+.sm-button:hover {
+  text-decoration: none;
+}
+
+.sm-button:active:not(:disabled) {
+  scale: 0.95;
 }
 
 .sm-button:disabled,
 .sm-button[aria-disabled="true"] {
   cursor: not-allowed;
   background: var(--sm-inset);
-  border-color: var(--sm-inset);
   color: var(--sm-muted);
 }
 
@@ -40,12 +46,22 @@
 }
 
 .sm-button-secondary {
-  border-color: var(--sm-rule-strong);
+  background: var(--sm-inset);
 }
 
-.sm-button-secondary:hover:not(:disabled),
+.sm-button-secondary:hover:not(:disabled) {
+  background: var(--sm-selected);
+}
+
 .sm-button-quiet:hover:not(:disabled) {
   background: var(--sm-hover);
+}
+
+/* A toggle that is on. */
+.sm-button[aria-pressed="true"],
+.sm-button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--sm-accent);
+  color: var(--sm-accent-ink);
 }
 
 .sm-text-button {
@@ -65,13 +81,16 @@
   text-decoration: underline;
 }
 
-/* Native radios styled as a segmented control; semantics stay native. */
+/* Native radios as a row of pills; semantics stay native. */
 .sm-segmented {
   display: inline-flex;
+  gap: 2px;
   height: var(--sm-control);
-  border: var(--sm-line) solid var(--sm-rule-strong);
-  border-radius: var(--sm-radius-small);
-  overflow: hidden;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--sm-radius-round);
+  background: var(--sm-inset);
 }
 
 .sm-segmented label {
@@ -79,13 +98,16 @@
   display: inline-flex;
   align-items: center;
   padding-inline: var(--sm-space-3);
+  border-radius: var(--sm-radius-round);
   font-size: var(--sm-type-small);
+  font-weight: var(--sm-weight-bold);
   color: var(--sm-muted);
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.sm-segmented label + label {
-  border-left: var(--sm-line) solid var(--sm-rule);
+.sm-segmented label:hover {
+  color: var(--sm-ink);
 }
 
 .sm-segmented input {
@@ -97,49 +119,73 @@
 }
 
 .sm-segmented label:has(input:checked) {
-  background: var(--sm-selected);
-  color: var(--sm-ink);
-  box-shadow: inset 0 calc(var(--sm-mark) * -1) 0 var(--sm-accent);
+  background: var(--sm-accent);
+  color: var(--sm-accent-ink);
 }
 
 .sm-segmented label:has(input:focus-visible) {
   outline: var(--sm-focus-width) solid var(--sm-focus);
-  outline-offset: calc(var(--sm-focus-width) * -1);
+  outline-offset: var(--sm-focus-offset);
 }
 
-/* Text and numeric inputs: same geometry as select (PDS §2 "Select/filter"). */
-.sm-input {
+.sm-input,
+.sm-select {
   height: var(--sm-control);
   min-width: 0;
-  padding-inline: var(--sm-space-2);
+  padding-inline: var(--sm-space-4);
   border: var(--sm-line) solid var(--sm-control-border);
-  border-radius: var(--sm-radius-small);
+  border-radius: var(--sm-radius-round);
   background: var(--sm-paper);
   color: var(--sm-ink);
   font: inherit;
   font-size: var(--sm-type-small);
 }
 
-.sm-input::placeholder {
-  color: var(--sm-muted);
+.sm-select {
+  padding-inline: var(--sm-space-3) var(--sm-space-2);
+  font-weight: var(--sm-weight-bold);
 }
 
-.sm-input:focus-visible {
-  outline: var(--sm-focus-width) solid var(--sm-focus);
-  outline-offset: var(--sm-focus-offset);
+.sm-input::placeholder {
+  color: var(--sm-muted);
 }
 
 .sm-input[aria-invalid="true"] {
   border-color: var(--sm-danger);
 }
 
-/* A toggle that is on reads like the checked half of a segmented control. */
-.sm-button[aria-pressed="true"] {
-  background: var(--sm-selected);
-  box-shadow: inset 0 calc(var(--sm-mark) * -1) 0 var(--sm-accent);
-}
-
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--sm-ink);
+}
+
+/* A slider is a pill that fills. */
+.sm-range {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  height: var(--sm-target-min);
+  margin: 0;
+  background: linear-gradient(
+      to right,
+      var(--sm-ink) var(--sm-range, 0%),
+      var(--sm-rule-strong) var(--sm-range, 0%)
+    )
+    center / 100% 6px no-repeat;
+  border-radius: var(--sm-radius-round);
+  cursor: pointer;
+}
+
+.sm-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--sm-raised);
+  border-radius: 50%;
+  background: var(--sm-ink);
+}
+
+/* Raised surfaces are nearly the grey of a secondary button, so it steps up. */
+:is(.sm-dialog, .sm-player, .sm-atlas-filters, .sm-atlas-nomatch) .sm-button-secondary {
+  background: var(--sm-selected);
 }

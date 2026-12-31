@@ -7,7 +7,7 @@ interface ErrorNoticeProps {
   onRetry?: () => void;
 }
 
-/** PDS §4 inline notice: plain-language cause, recovery action, code on request. */
+/** Inline notice: plain-language cause, recovery action, code on request. */
 export function ErrorNotice({ error, onRetry }: ErrorNoticeProps) {
   const app = isApplicationError(error) ? error : null;
   const message = app?.message ?? "Something could not be loaded.";
@@ -21,7 +21,7 @@ export function ErrorNotice({ error, onRetry }: ErrorNoticeProps) {
         {app && (
           <details className="sm-notice-details">
             <summary>Details</summary>
-            <code className="sm-data">{app.code}</code>
+            <code>{app.code}</code>
           </details>
         )}
       </div>

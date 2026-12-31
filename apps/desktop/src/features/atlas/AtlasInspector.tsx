@@ -7,6 +7,8 @@ import { ipc } from "../../ipc/client";
 import type { AtlasNeighbour, AtlasPoint } from "../../ipc/types";
 import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { NO_ARTIST } from "../../lib/tags";
+import { Disc } from "../../visualizations/disc/Disc";
+import { trackLook } from "../playback/PlayableDisc";
 import { PlayButton } from "../playback/PlayButton";
 import type { Descriptor } from "./colorBy";
 import { dominantGroup, formatDistance } from "./neighbours";
@@ -46,7 +48,7 @@ export function AtlasInspector({
   return (
     <aside className="sm-atlas-inspector" aria-label={`Selected: ${point.title}`}>
       <div className="sm-atlas-inspector-head">
-        <p className="sm-kicker">Selected track</p>
+        <p className="sm-muted">Selected track</p>
         <button
           type="button"
           className="sm-button sm-button-quiet sm-atlas-close"
@@ -56,12 +58,13 @@ export function AtlasInspector({
           <X size={16} aria-hidden="true" />
         </button>
       </div>
+      <Disc key={point.trackId} trackId={point.trackId} analyzed look={() => trackLook(point.trackId)} />
       <h2 className="sm-atlas-inspector-title">{point.title}</h2>
       <p className="sm-atlas-inspector-artist">{point.artist ?? NO_ARTIST}</p>
       {descriptor.key !== "uniform" && (
         <p className="sm-atlas-inspector-value">
           <span className="sm-atlas-label">{descriptor.label}</span>{" "}
-          <span className="sm-data">{value === null ? "not measured" : descriptor.format(value)}</span>
+          <span>{value === null ? "not measured" : descriptor.format(value)}</span>
         </p>
       )}
       <div className="sm-atlas-actions">
@@ -71,7 +74,7 @@ export function AtlasInspector({
           unavailable={track && AVAILABILITY_LABEL[track.availability]}
         />
         <Link className="sm-button sm-button-secondary" to={`/tracks/${point.trackId}`}>
-          Open in Observatory
+          Open track
         </Link>
         <Link className="sm-button sm-button-secondary" to={`/compare?a=${point.trackId}`}>
           Compare
@@ -115,6 +118,7 @@ function NeighbourList({
           : "identical measurements";
         return (
           <li key={n.trackId} className="sm-atlas-neighbour">
+            <Disc trackId={n.trackId} analyzed />
             {onMap.has(n.trackId) ? (
               <button
                 type="button"
@@ -127,10 +131,10 @@ function NeighbourList({
             ) : (
               <Link className="sm-atlas-neighbour-button" to={`/tracks/${n.trackId}`}>
                 <span className="sm-atlas-neighbour-title">{n.title}</span>
-                <span className="sm-atlas-neighbour-meta">{meta} · not on this map</span>
+                <span className="sm-atlas-neighbour-meta">{meta}, not on this map</span>
               </Link>
             )}
-            <span className="sm-data sm-atlas-neighbour-distance" aria-label={`distance ${formatDistance(n.distance)}`}>
+            <span className="sm-atlas-neighbour-distance" aria-label={`distance ${formatDistance(n.distance)}`}>
               {formatDistance(n.distance)}
             </span>
           </li>

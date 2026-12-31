@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftRight, Library, Orbit, PanelsTopLeft, Settings } from "lucide-react";
-import { Fragment, useEffect } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
+import { Link, Outlet, useLocation } from "react-router";
 import { collectionKeys } from "../features/collections/names";
 import { remaining, useLibraryActivity, useLibrarySync } from "../features/library/activity";
 import { LIBRARY_VIEWS } from "../features/library/views";
 import { PlaybackStrip } from "../features/playback/PlaybackStrip";
+import { heardNow, usePlayback } from "../features/playback/playback";
 import { ipc } from "../ipc/client";
 import { formatCount } from "../lib/format";
+import { Disc, DiscStage, OwnStage } from "../visualizations/disc/Disc";
 import "./shell.css";
 
 const SECTIONS: Record<string, string> = {
@@ -19,11 +21,22 @@ const SECTIONS: Record<string, string> = {
   settings: "Settings",
 };
 
-/** The signature mark: a short tick standing on a baseline. */
+/** The mark: a turn of dots growing louder. */
 function Mark() {
   return (
-    <svg className="sm-mark" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-      <path d="M3.5 2v8.5M1 10.5h10" stroke="currentColor" strokeWidth="1" fill="none" />
+    <svg className="sm-mark" width="20" height="20" viewBox="-10 -10 20 20" aria-hidden="true">
+      {Array.from({ length: 10 }, (_, i) => {
+        const a = (i / 10) * Math.PI * 2;
+        return (
+          <circle
+            key={i}
+            cx={Math.sin(a) * 7.4}
+            cy={-Math.cos(a) * 7.4}
+            r={0.6 + i * 0.19}
+            fill="currentColor"
+          />
+        );
+      })}
     </svg>
   );
 }
@@ -58,113 +71,132 @@ function useBreadcrumb(pathname: string): Crumb[] {
   return [base, view, { label: collection.data?.name ?? "Collection", to: pathname }];
 }
 
-/** Rail foot: the real local track count, omitted until it is known. */
+/** The real local track count, omitted until it is known. */
 function LibraryStatus() {
   const tracks = useQuery({ queryKey: ["tracks"], queryFn: ipc.listTracks });
   const count = tracks.data?.length;
   const activity = useLibraryActivity();
   const left = remaining(activity);
   return (
-    <div className="sm-rail-foot sm-kicker-data">
-      <span>LOCAL · this device</span>
-      {count !== undefined && (
-        <span>
-          {formatCount(count)} {count === 1 ? "track" : "tracks"}
-        </span>
-      )}
+    <p className="sm-local">
       {left > 0 && (
         <span>
           {formatCount(left)} {activity.paused ? "paused" : "to analyze"}
         </span>
       )}
-    </div>
+      {count !== undefined && (
+        <span>
+          {formatCount(count)} {count === 1 ? "track" : "tracks"}
+        </span>
+      )}
+      <span>On this device</span>
+    </p>
   );
 }
 
-/** Shell grid: 44px top bar / content / 56px player; 224px rail + workspace. */
+/** The playing track, turning in the dock as it is heard. */
+function PlayingDisc() {
+  const state = usePlayback();
+  const tracks = useQuery({ queryKey: ["tracks"], queryFn: ipc.listTracks });
+  const { track } = state;
+  const analyzed = tracks.data?.find((t) => t.id === track?.id)?.analysisState === "ready";
+  if (!track) return null;
+  return (
+    <OwnStage>
+      <Disc
+        key={track.id}
+        trackId={track.id}
+        analyzed={analyzed}
+        look={() => ({
+          playedMs: heardNow(),
+          turning: true,
+          live: state.status === "playing",
+        })}
+      />
+    </OwnStage>
+  );
+}
+
+const PLACES = [
+  { to: "/overview", label: "Overview", Icon: PanelsTopLeft },
+  { to: "/library", label: "Library", Icon: Library },
+  { to: "/atlas", label: "Atlas", Icon: Orbit },
+  { to: "/compare", label: "Compare", Icon: ArrowLeftRight },
+  { to: "/settings", label: "Settings", Icon: Settings },
+];
+
+/** The shell: the stage behind, one scrolling page, and the dock above. */
 export function AppShell() {
   useLibrarySync();
-  const { pathname } = useLocation();
-  const inLibrary = pathname.startsWith("/library");
+  const { pathname, search } = useLocation();
   const crumbs = useBreadcrumb(pathname);
   const current = crumbs.at(-1)?.label;
+  const scroller = useRef<HTMLDivElement>(null);
+  const place = crumbs[0]?.label;
 
   useEffect(() => {
     document.title = current ? `${current} · SonicMirror` : "SonicMirror";
   }, [current]);
+
+  // Every place starts at its top.
+  const open = new URLSearchParams(search).get("open");
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }, [pathname, open]);
 
   return (
     <div className="sm-shell">
       <a className="sm-skip" href="#main">
         Skip to content
       </a>
-      <header className="sm-topbar">
-        <span className="sm-brand">
-          <Mark />
-          <span className="sm-brand-text">SonicMirror</span>
-        </span>
-        <nav className="sm-breadcrumb" aria-label="Breadcrumb">
-          {crumbs.map((c, i) => (
-            <Fragment key={c.to}>
-              {i > 0 && (
-                <span className="sm-breadcrumb-sep" aria-hidden="true">
-                  /
-                </span>
-              )}
-              {i === crumbs.length - 1 ? (
-                <span aria-current="page">{c.label}</span>
-              ) : (
-                <Link to={c.to}>{c.label}</Link>
-              )}
-            </Fragment>
-          ))}
-        </nav>
-      </header>
-
-      <div className="sm-middle">
-        <nav className="sm-rail" aria-label="Primary">
-          <NavLink className="sm-nav-link" to="/overview">
-            <PanelsTopLeft size={16} aria-hidden="true" />
-            <span className="sm-nav-label">Overview</span>
-          </NavLink>
-          <NavLink
-            className={inLibrary ? "sm-nav-link sm-nav-ancestor" : "sm-nav-link"}
-            to="/library"
-            end
-          >
-            <Library size={16} aria-hidden="true" />
-            <span className="sm-nav-label">Library</span>
-          </NavLink>
-          {inLibrary &&
-            LIBRARY_VIEWS.map((view) => (
-              <NavLink key={view.to} className="sm-nav-link sm-nav-sub" to={view.to}>
-                {view.label}
-              </NavLink>
+      <DiscStage />
+      <div className="sm-scroll" ref={scroller}>
+        <header className="sm-topbar">
+          <span className="sm-brand">
+            <Mark />
+            SonicMirror
+          </span>
+          <nav className="sm-breadcrumb" aria-label="Breadcrumb">
+            {crumbs.map((c, i) => (
+              <Fragment key={c.to}>
+                {i > 0 && (
+                  <span className="sm-breadcrumb-sep" aria-hidden="true">
+                    /
+                  </span>
+                )}
+                {i === crumbs.length - 1 ? (
+                  <span aria-current="page">{c.label}</span>
+                ) : (
+                  <Link to={c.to}>{c.label}</Link>
+                )}
+              </Fragment>
             ))}
-          <NavLink className="sm-nav-link" to="/atlas">
-            <Orbit size={16} aria-hidden="true" />
-            <span className="sm-nav-label">Atlas</span>
-          </NavLink>
-          <NavLink className="sm-nav-link" to="/compare">
-            <ArrowLeftRight size={16} aria-hidden="true" />
-            <span className="sm-nav-label">Compare</span>
-          </NavLink>
-
-          <span className="sm-rail-spacer" />
-
-          <NavLink className="sm-nav-link" to="/settings">
-            <Settings size={16} aria-hidden="true" />
-            <span className="sm-nav-label">Settings</span>
-          </NavLink>
+          </nav>
           <LibraryStatus />
-        </nav>
+        </header>
 
         <main className="sm-main" id="main" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
 
-      <PlaybackStrip />
+      <div className="sm-dock">
+        <nav className="sm-nav" aria-label="Primary">
+          {PLACES.map(({ to, label, Icon }) => (
+            <Link
+              key={to}
+              className="sm-nav-link"
+              to={to}
+              // Inside a place, but not at its own address: "true", not "page".
+              aria-current={pathname === to ? "page" : place === label ? "true" : undefined}
+            >
+              <Icon className="sm-nav-icon" size={18} aria-hidden="true" />
+              <span className="sm-nav-label">{label}</span>
+            </Link>
+          ))}
+        </nav>
+        <PlaybackStrip art={<PlayingDisc />} />
+      </div>
     </div>
   );
 }

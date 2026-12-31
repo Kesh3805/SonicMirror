@@ -18,13 +18,12 @@
   align-items: center;
   gap: var(--sm-space-2);
   padding-left: var(--sm-lane-gutter);
-  font-size: var(--sm-type-num-sm);
+  font-size: var(--sm-type-label);
   color: var(--sm-muted);
 }
 
 .sm-colour-ruler-strip {
-  width: 200px;
-  height: 8px;
-  border: var(--sm-line) solid var(--sm-rule);
-  image-rendering: pixelated;
+  width: 120px;
+  height: 28px;
+  border-radius: var(--sm-radius-small);
 }

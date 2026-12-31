@@ -1,8 +1,8 @@
-/* Page scaffolding. Loaded before any feature so a page can adjust its own
-   gap or width without fighting source order. */
+/* Page scaffolding, loaded before any feature. */
 .sm-page {
   max-width: var(--sm-content-max);
-  padding: var(--sm-content-padding);
+  margin-inline: auto;
+  padding: var(--sm-space-4) var(--sm-content-padding) var(--sm-space-10);
   display: flex;
   flex-direction: column;
   gap: var(--sm-space-8);
@@ -11,13 +11,14 @@
 .sm-page-header {
   display: flex;
   flex-direction: column;
-  gap: var(--sm-space-2);
+  gap: var(--sm-space-3);
+  min-width: 0;
 }
 
-/* Header with a title block on the left and actions on the right. */
 .sm-page-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--sm-space-6);
+  gap: var(--sm-space-4) var(--sm-space-6);
 }

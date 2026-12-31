@@ -1,6 +1,6 @@
 import { formatDecibels } from "../../lib/format";
 
-/** Neutral reference points with sources (Redesign brief A12). */
+/** Neutral reference points with sources. */
 export const LOUDNESS_REFERENCES = [
   { lufs: -23, label: "−23 R128" },
   { lufs: -16, label: "−16" },
@@ -47,7 +47,7 @@ export function ReferenceScale({ lufs }: { lufs: number }) {
         ))}
       </div>
       {(pos.below || pos.above) && (
-        <p className="sm-refscale-note sm-data">{pos.below ? "◂ below scale" : "above scale ▸"}</p>
+        <p className="sm-refscale-note">{pos.below ? "◂ below scale" : "above scale ▸"}</p>
       )}
     </div>
   );

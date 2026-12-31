@@ -18,6 +18,7 @@ import { formatDistance } from "../atlas/neighbours";
 import { UNAVAILABLE_REASONS } from "../observatory/featureCatalog";
 import { PlayButton } from "../playback/PlayButton";
 import { usePlayback } from "../playback/playback";
+import { CompareDisc } from "./CompareDisc";
 import { ListenPanel } from "./ListenPanel";
 import { TrackPicker } from "./TrackPicker";
 import { formatDifference, formatValue, groupRows, infoFor, joinUnit } from "./format";
@@ -26,9 +27,9 @@ import "./compare.css";
 type Side = "A" | "B";
 
 /**
- * Comparison (PDS §10, PRD FR-07): two recordings' measurements side by
- * side with `B − A` in raw units, and which feature groups drive their
- * distance. Track ids live in the query string (`?a=…&b=…`).
+ * Two recordings side by side: as the halves of one disc, by ear, and as
+ * measurements with `B − A` in raw units. Track ids live in the query string
+ * (`?a=…&b=…`).
  */
 export function ComparePage() {
   const [params, setParams] = useSearchParams();
@@ -55,7 +56,6 @@ export function ComparePage() {
     <div className="sm-page sm-compare-page">
       <header className="sm-page-head">
         <div className="sm-page-header">
-          <p className="sm-kicker">Comparison</p>
           <h1 className="sm-page-title">Compare tracks</h1>
           <p className="sm-page-subtitle">
             Measurements side by side. Differences are B minus A, in each measurement&apos;s own
@@ -77,6 +77,7 @@ export function ComparePage() {
       {!blind && (
         <div className="sm-compare-sides">
           <SideHeader side="A" trackId={a} result={comparison.data?.left} onPick={setPicking} />
+          <CompareDisc a={a} b={b} distance={comparison.data?.distance ?? null} />
           <SideHeader side="B" trackId={b} result={comparison.data?.right} onPick={setPicking} />
         </div>
       )}
@@ -93,8 +94,8 @@ export function ComparePage() {
         <ErrorNotice error={comparison.error} onRetry={() => void comparison.refetch()} />
       ) : !a || !b ? (
         <p className="sm-compare-empty">
-          Choose two tracks to compare their measurements. You can also start from a track in the
-          Observatory or the Atlas.
+          Choose two tracks to compare their measurements. You can also start from a
+          track's page or the Atlas.
         </p>
       ) : comparison.isPending && a !== b ? (
         <Skeleton height={360} />
@@ -140,7 +141,7 @@ function SideHeader({
 
   return (
     <section className="sm-compare-side" aria-label={`Track ${side}`}>
-      <span className="sm-compare-badge sm-data" data-side={side}>
+      <span className="sm-compare-badge" data-side={side}>
         {side}
       </span>
       <div className="sm-compare-side-body">
@@ -174,7 +175,7 @@ function SideHeader({
           </button>
           {trackId && (
             <Link className="sm-button sm-button-secondary" to={`/tracks/${trackId}`}>
-              Open in Observatory
+              Open track
             </Link>
           )}
         </div>
@@ -203,17 +204,17 @@ function ValueCell({
   if (value === null) {
     return (
       <td className="sm-compare-num">
-        <span className="sm-data">—</span>
+        <span>—</span>
         <span className="sm-compare-reason">{statusText(status, diagnostic)}</span>
       </td>
     );
   }
-  return <td className="sm-compare-num sm-data">{joinUnit(formatValue(m, value))}</td>;
+  return <td className="sm-compare-num">{joinUnit(formatValue(m, value))}</td>;
 }
 
 function DifferenceCell({ m }: { m: ComparisonMeasurement }) {
   const d = formatDifference(m);
-  if (d) return <td className="sm-compare-num sm-data">{joinUnit(d)}</td>;
+  if (d) return <td className="sm-compare-num">{joinUnit(d)}</td>;
   if (Array.isArray(m.difference)) {
     return <td className="sm-compare-num sm-compare-reason">per coefficient below</td>;
   }
@@ -249,12 +250,12 @@ function VectorDetails({ m }: { m: ComparisonMeasurement }) {
             <tbody>
               {Array.from({ length: n }, (_, i) => (
                 <tr key={i}>
-                  <th scope="row" className="sm-data">
+                  <th scope="row">
                     c{i}
                   </th>
-                  <td className="sm-compare-num sm-data">{cell(l?.[i])}</td>
-                  <td className="sm-compare-num sm-data">{cell(r?.[i])}</td>
-                  <td className="sm-compare-num sm-data">{cell(d?.[i], true)}</td>
+                  <td className="sm-compare-num">{cell(l?.[i])}</td>
+                  <td className="sm-compare-num">{cell(r?.[i])}</td>
+                  <td className="sm-compare-num">{cell(d?.[i], true)}</td>
                 </tr>
               ))}
             </tbody>
@@ -338,7 +339,7 @@ function Distance({ data }: { data: TrackComparison }) {
       ) : (
         <>
           <p className="sm-compare-distance-value">
-            <span className="sm-data">{formatDistance(data.distance)}</span>
+            <span>{formatDistance(data.distance)}</span>
             <span className="sm-compare-note">
               weighted Euclidean; smaller is more similar. It is not a percentage.
             </span>
@@ -353,15 +354,15 @@ function Distance({ data }: { data: TrackComparison }) {
                     style={{ width: `${(share * 100).toFixed(1)}%` }}
                   />
                 </span>
-                <span className="sm-data sm-compare-share-value">
+                <span className="sm-compare-share-value">
                   {formatNumber(share * 100, 0)}&#8201;%
                 </span>
               </li>
             ))}
           </ul>
           {data.modelContext && (
-            <p className="sm-compare-note sm-data">
-              {data.modelContext.vectorVersion} · normalized by {data.modelContext.normalization}{" "}
+            <p className="sm-compare-note">
+              {data.modelContext.vectorVersion}, normalized by {data.modelContext.normalization}{" "}
               ({formatCount(data.modelContext.referenceTracks)} tracks)
             </p>
           )}

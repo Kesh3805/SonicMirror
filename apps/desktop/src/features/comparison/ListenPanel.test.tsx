@@ -89,7 +89,7 @@ describe("ListenPanel", () => {
       (await screen.findByRole("rowheader", { name })).closest("tr");
     expect(await row(/^Sample peak/)).toHaveTextContent("dBFS");
     expect(await row(/^True peak/)).toHaveTextContent("dBTP");
-    expect(await row(/file's channels/)).toHaveTextContent(/−?-?13\.0.*LUFS · 1.*ch/);
+    expect(await row(/file's channels/)).toHaveTextContent(/−?-?13\.0.*LUFS, 1.*ch/);
     expect(screen.getByText(/to keep peaks below/)).toBeInTheDocument();
   });
 

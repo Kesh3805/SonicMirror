@@ -1,4 +1,4 @@
-/** The Library's views, shared by the rail and the compact-width tabs. */
+/** The Library's views, shown as tabs. */
 export const LIBRARY_VIEWS = [
   { to: "/library/tracks", label: "Tracks" },
   { to: "/library/albums", label: "Albums" },

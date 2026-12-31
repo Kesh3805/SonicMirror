@@ -8,17 +8,12 @@
 .sm-import-panel {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--sm-space-2) var(--sm-space-4);
-  padding: var(--sm-space-3) var(--sm-space-4);
-  border: var(--sm-line) solid var(--sm-rule);
-  border-radius: var(--sm-radius-small);
-  font-size: var(--sm-type-small);
-}
-
-.sm-import-panel[data-busy="true"] {
-  box-shadow: inset var(--sm-mark) 0 0 var(--sm-accent);
+  gap: var(--sm-space-3) var(--sm-space-4);
+  padding: var(--sm-space-4) var(--sm-space-5);
+  border-radius: var(--sm-radius-panel);
+  background: var(--sm-subtle);
 }
 
 .sm-import-lines {
@@ -26,10 +21,6 @@
   flex: 1 1 280px;
   gap: var(--sm-space-1);
   min-width: 0;
-}
-
-.sm-import-lines p {
-  margin: 0;
 }
 
 .sm-import-note,

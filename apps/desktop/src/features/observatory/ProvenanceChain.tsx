@@ -15,12 +15,7 @@ export function countFeatures(analysis: StoredAnalysis): FeatureCounts {
   return counts;
 }
 
-/**
- * Provenance chain (Redesign brief §4.4, A11): where the numbers came from,
- * built only from stored fields. Technical file facts live in the kicker, so
- * the chain starts at the analysis. Analysis parameters are added only when
- * the engine reports them.
- */
+/** Where the numbers came from, built only from stored fields. */
 export function ProvenanceChain({ analysis }: { analysis: StoredAnalysis | null }) {
   if (!analysis) {
     return (

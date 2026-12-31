@@ -238,7 +238,7 @@ export function ListenPanel({ a, b }: { a: string | null; b: string | null }) {
               <tr>
                 <th scope="row">Gain when matched</th>
                 {[0, 1].map((i) => (
-                  <td key={i} className="sm-compare-num sm-data">
+                  <td key={i} className="sm-compare-num">
                     {level(levels.data.matched?.gainsDb[i] ?? null, "dB")}
                   </td>
                 ))}
@@ -288,7 +288,7 @@ function LevelRows({ left, right }: { left: Levels; right: Levels }) {
       ? ([
           [
             "Loudness of the file's channels",
-            (l) => `${level(l.nativeLufs, "LUFS")} · ${l.channels}${THIN}ch`,
+            (l) => `${level(l.nativeLufs, "LUFS")}, ${l.channels}${THIN}ch`,
           ],
         ] satisfies [string, (l: Levels) => string][])
       : []),
@@ -298,8 +298,8 @@ function LevelRows({ left, right }: { left: Levels; right: Levels }) {
   return rows.map(([name, read]) => (
     <tr key={name}>
       <th scope="row">{name}</th>
-      <td className="sm-compare-num sm-data">{read(left)}</td>
-      <td className="sm-compare-num sm-data">{read(right)}</td>
+      <td className="sm-compare-num">{read(left)}</td>
+      <td className="sm-compare-num">{read(right)}</td>
     </tr>
   ));
 }

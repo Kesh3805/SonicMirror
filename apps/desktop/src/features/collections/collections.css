@@ -1,15 +1,4 @@
-/* Collections (PDS §7). Logical groups: membership only, files untouched. */
-
-/* The list: the whole row opens the collection, through the one link in it. */
-.sm-collection-row {
-  position: relative;
-}
-
-.sm-collection-link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
+/* Collections. Logical groups: membership only, files untouched. */
 
 .sm-table .sm-collection-changed {
   width: 136px;
@@ -65,7 +54,6 @@
   gap: var(--sm-space-3);
   min-height: 44px;
   padding: var(--sm-space-1) var(--sm-space-2);
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
   font-size: var(--sm-type-small);
   cursor: pointer;
 }
@@ -86,7 +74,7 @@
 .sm-collection-pick-button {
   width: 100%;
   border: 0;
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
+  border-radius: var(--sm-radius-small);
   background: none;
   color: var(--sm-ink);
   font: inherit;

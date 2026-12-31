@@ -10,9 +10,8 @@ interface EmptyStateProps {
 }
 
 /**
- * Typographic empty state (Redesign brief §4.7): left-aligned, a serif title,
- * one plain sentence and at most one action. No illustration, no icon, and no
- * zero-count tiles standing in for data.
+ * An empty state in words: a title, one plain sentence and at most one action.
+ * No picture, and no zero-count tiles standing in for data.
  */
 export function EmptyState({ title, children, action, size = "page" }: EmptyStateProps) {
   return (

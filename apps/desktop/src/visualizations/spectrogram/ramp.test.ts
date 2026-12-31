@@ -1,4 +1,4 @@
-import { buildLut, cellToDb, dbToT, parseHex, rampColor, type Rgb } from "./ramp";
+import { cellToDb, dbToT, parseHex, rampColor, tint, type Rgb } from "./ramp";
 
 const stops: Rgb[] = [
   [0, 0, 0],
@@ -28,12 +28,13 @@ describe("spectrogram ramp", () => {
     expect(dbToT(6)).toBe(1);
   });
 
-  it("decodes quantized cells and builds a monotonic lookup table", () => {
+  it("decodes quantized cells", () => {
     expect(cellToDb(0, -127.5, 0.5)).toBe(-127.5);
     expect(cellToDb(255, -127.5, 0.5)).toBe(0);
-    const lut = buildLut(stops, -127.5, 0.5);
-    expect(Array.from(lut.slice(0, 3))).toEqual([0, 0, 0]);
-    expect(Array.from(lut.slice(255 * 3))).toEqual([200, 200, 200]);
-    for (let v = 1; v < 256; v++) expect(lut[v * 3]!).toBeGreaterThanOrEqual(lut[(v - 1) * 3]!);
+  });
+
+  it("leaves the ground alone at no strength and covers it at full", () => {
+    expect(tint([255, 255, 255], [10, 20, 30], 0)).toEqual([255, 255, 255]);
+    expect(tint([255, 255, 255], [10, 20, 30], 1)).toEqual([10, 20, 30]);
   });
 });

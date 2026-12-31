@@ -1,0 +1,77 @@
+/* The stage lies behind the pages; pages leave room for discs with boxes. */
+.sm-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sm-own-stage {
+  position: relative;
+  display: block;
+  flex: none;
+}
+
+.sm-own-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sm-disc {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+/* Nothing measured yet, or still loading: an outline and no picture. */
+.sm-disc:not([data-state="ready"])::before {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  border: 2px dotted var(--sm-rule-strong);
+  border-radius: 50%;
+}
+
+.sm-disc[data-state="loading"]::before {
+  opacity: 0.35;
+}
+
+/* What the colours stand for, wherever discs are the content. */
+.sm-key {
+  display: grid;
+  gap: var(--sm-space-1);
+  width: min(100%, 300px);
+  margin: 0;
+  font-size: var(--sm-type-label);
+  color: var(--sm-muted);
+}
+
+.sm-key-bar {
+  height: 14px;
+  border-radius: var(--sm-radius-round);
+}
+
+.sm-key-ticks {
+  position: relative;
+  height: 18px;
+}
+
+.sm-key-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.sm-key-ticks span:first-child {
+  transform: none;
+}
+
+.sm-key-ticks span:last-child {
+  transform: translateX(-100%);
+}

@@ -1,15 +1,29 @@
-.sm-count-line {
-  font-size: var(--sm-type-num);
+.sm-count-line,
+.sm-group-note {
   color: var(--sm-muted);
 }
 
-.sm-count-note {
-  font-family: var(--sm-font-ui);
+.sm-group-note a,
+.sm-back {
+  color: var(--sm-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* View, order and colour key above the tracks. */
+.sm-browse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm-space-3);
+}
+
+.sm-browse .sm-key {
+  margin-left: auto;
 }
 
 .sm-table-frame {
   container: table / inline-size;
-  border-top: var(--sm-line) solid var(--sm-rule);
 }
 
 .sm-table {
@@ -23,46 +37,46 @@
   position: sticky;
   top: 0;
   z-index: var(--sm-z-sticky);
-  height: var(--sm-table-header);
+  height: 40px;
   padding-inline: var(--sm-space-3);
   background: var(--sm-paper);
-  border-bottom: var(--sm-line) solid var(--sm-rule);
   text-align: left;
-  font-size: var(--sm-type-annotation);
-  font-weight: var(--sm-weight-medium);
-  letter-spacing: var(--sm-tracking-label);
-  text-transform: uppercase;
+  font-size: var(--sm-type-label);
+  font-weight: var(--sm-weight-regular);
   color: var(--sm-muted);
 }
 
 .sm-table td {
   height: var(--sm-row);
   padding-inline: var(--sm-space-3);
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sm-table tbody tr {
-  transition: background-color var(--sm-duration-fast) var(--sm-ease);
+/* The row's fill lies over the stage, so it must let the discs through. */
+.sm-table tbody tr:is(:hover, :focus-within) td {
+  background: color-mix(in srgb, var(--sm-ink) 7%, transparent);
 }
 
-.sm-table tbody tr:hover {
-  background: var(--sm-hover);
+.sm-table tbody td:first-child {
+  border-radius: var(--sm-radius-round) 0 0 var(--sm-radius-round);
 }
 
-/* Keyboard focus is not selection: the focus ring marks it, the accent does not. */
-.sm-table tbody tr:focus-within {
-  background: var(--sm-hover);
+.sm-table tbody td:last-child {
+  border-radius: 0 var(--sm-radius-round) var(--sm-radius-round) 0;
 }
 
 .sm-col-play {
-  width: 40px;
+  width: 60px;
 }
 
 .sm-table td.sm-col-play {
-  padding: 0;
+  padding: 2px 8px;
+}
+
+.sm-table .sm-playable {
+  width: 40px;
 }
 
 .sm-col-artist,
@@ -71,7 +85,7 @@
 }
 
 .sm-col-num {
-  width: 72px;
+  width: 80px;
   text-align: right;
 }
 
@@ -80,30 +94,24 @@
 }
 
 .sm-col-codec {
-  width: 72px;
-  font-size: var(--sm-type-label);
+  width: 80px;
   color: var(--sm-muted);
 }
 
 .sm-col-status {
-  width: 120px;
-  font-size: var(--sm-type-label);
-  color: var(--sm-muted);
-}
-
-.sm-muted {
+  width: 136px;
   color: var(--sm-muted);
 }
 
 .sm-track-link {
-  font-weight: var(--sm-weight-medium);
-  color: var(--sm-ink);
+  font-weight: var(--sm-weight-bold);
 }
 
-/* Narrow content: drop secondary columns first, never title or duration. */
+/* Narrow content: drop secondary columns first, never title or length. */
 @container table (max-width: 760px) {
   .sm-col-codec,
-  .sm-col-status {
+  .sm-col-status,
+  .sm-table .sm-group-discs {
     display: none;
   }
 }
@@ -114,19 +122,43 @@
   }
 }
 
-/* Albums and artists: the whole row opens the group, through the one link in it. */
+/* Albums, artists, collections: the whole row opens the group, through the
+   one link in it. */
 .sm-group-row {
   position: relative;
+}
+
+.sm-table .sm-group-row td {
+  height: 84px;
+}
+
+.sm-group-link {
+  font-size: 24px;
+  letter-spacing: var(--sm-tracking-headline);
 }
 
 .sm-group-link::after {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: var(--sm-radius-round);
+}
+
+.sm-group-link:focus-visible {
+  outline: none;
+}
+
+.sm-group-link:focus-visible::after {
+  outline: var(--sm-focus-width) solid var(--sm-focus);
+  outline-offset: calc(var(--sm-focus-width) * -1);
 }
 
 .sm-group-artist {
-  width: 32%;
+  width: 18%;
+}
+
+.sm-group-discs {
+  width: 36%;
 }
 
 .sm-table .sm-group-total {
@@ -134,14 +166,30 @@
   text-align: right;
 }
 
+.sm-group-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-2);
+}
+
 .sm-group-title {
-  font-family: var(--sm-font-display);
-  font-size: var(--sm-type-section);
-  font-weight: var(--sm-weight-regular);
+  font-size: 48px;
+  line-height: 1;
+  letter-spacing: var(--sm-tracking-display);
+  font-weight: var(--sm-weight-bold);
   overflow-wrap: anywhere;
 }
 
-.sm-group-note {
-  font-size: var(--sm-type-label);
-  color: var(--sm-muted);
+/* As many of a group's discs as fit; the rest are cut, not squeezed. */
+.sm-disc-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sm-space-1);
+  height: 60px;
+  overflow: hidden;
+}
+
+.sm-disc-strip .sm-disc {
+  flex: none;
+  width: 60px;
 }

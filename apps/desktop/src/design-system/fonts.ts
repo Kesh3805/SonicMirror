@@ -1,8 +1,3 @@
-// Fonts are bundled locally (PDS §2). No runtime font CDN.
-import "@fontsource/instrument-serif/400.css";
-import "@fontsource/instrument-serif/400-italic.css";
-import "@fontsource/geist/400.css";
-import "@fontsource/geist/500.css";
-import "@fontsource/geist/600.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
+// One family, bundled locally: no font is ever fetched from the network.
+// Host Grotesk (SIL OFL 1.1); its figures share one width, so columns align.
+import "@fontsource-variable/host-grotesk/wght.css";

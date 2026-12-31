@@ -5,7 +5,7 @@ import "./playback.css";
 
 /**
  * Play, or pause, one track. As an icon it names the track for assistive
- * technology; with text it reads "Play" / "Pause".
+ * technology; with text it reads "Play" / "Pause"; at the needle it is large.
  */
 export function PlayButton({
   trackId,
@@ -15,7 +15,7 @@ export function PlayButton({
 }: {
   trackId: string;
   title: string;
-  variant?: "text" | "icon";
+  variant?: "text" | "icon" | "needle";
   /** Why the file cannot be played, if it cannot. */
   unavailable?: string | null | undefined;
 }) {
@@ -28,9 +28,11 @@ export function PlayButton({
     <button
       type="button"
       className={
-        variant === "icon"
-          ? "sm-button sm-button-quiet sm-play-icon"
-          : "sm-button sm-button-secondary"
+        {
+          icon: "sm-button sm-play-icon",
+          needle: "sm-button sm-button-primary sm-play-needle",
+          text: "sm-button sm-button-secondary",
+        }[variant]
       }
       data-running={running || undefined}
       aria-label={`${label} ${title}`}
@@ -39,7 +41,11 @@ export function PlayButton({
       title={unavailable ?? undefined}
       onClick={() => (loaded ? player.toggle() : player.play(trackId))}
     >
-      <Icon size={variant === "icon" ? 14 : 16} aria-hidden="true" />
+      <Icon
+        size={variant === "needle" ? 26 : 16}
+        fill={variant === "text" ? "none" : "currentColor"}
+        aria-hidden="true"
+      />
       {variant === "text" && label}
     </button>
   );

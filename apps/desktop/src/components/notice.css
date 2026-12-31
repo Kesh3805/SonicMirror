@@ -1,26 +1,22 @@
 .sm-notice {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--sm-space-3);
-  padding: var(--sm-space-3) var(--sm-space-4);
-  border: var(--sm-line) solid var(--sm-rule);
-  border-radius: var(--sm-radius-small);
-  box-shadow: inset var(--sm-mark) 0 0 var(--sm-danger);
-  background: var(--sm-canvas);
-  font-size: var(--sm-type-small);
+  padding: var(--sm-space-3) var(--sm-space-3) var(--sm-space-3) var(--sm-space-5);
+  border: 2px solid var(--sm-danger);
+  border-radius: var(--sm-radius-panel);
+  background: var(--sm-paper);
 }
 
 .sm-notice-icon {
   color: var(--sm-danger);
   flex-shrink: 0;
-  margin-top: 1px;
 }
 
 .sm-notice-body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--sm-space-1);
   min-width: 0;
 }
 
@@ -32,8 +28,4 @@
 .sm-notice-details summary {
   cursor: pointer;
   width: fit-content;
-}
-
-.sm-notice-details code {
-  font-size: var(--sm-type-num-sm);
 }

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlaybackControl, PlaybackState } from "../../ipc/types";
-import { accept, IDLE, positionAfter } from "./playback";
+import { accept, heardNow, IDLE, player, positionAfter } from "./playback";
 import { PlayButton } from "./PlayButton";
 import { PlaybackStrip } from "./PlaybackStrip";
 
@@ -14,6 +14,7 @@ vi.mock("../../ipc/client", async (original) => ({
   isNativeRuntime: () => true,
   onPlaybackState: () => Promise.resolve(() => undefined),
   ipc: {
+    loadPair: () => Promise.resolve(null),
     loadPlayback: (id: string, options: object) => load(id, options),
     controlPlayback: (c: PlaybackControl) => control(c),
     getPlaybackState: () => new Promise(() => undefined),
@@ -88,7 +89,7 @@ describe("PlaybackStrip", () => {
     const pair = { side: "b", matched: true, blind: false, first: null, trackIds: ["x", "a"] };
     act(() => accept({ ...loaded, pair } as PlaybackState));
     const { container } = show(<PlaybackStrip />);
-    expect(screen.getByRole("link", { name: "B · Drone Study" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "B: Drone Study" })).toBeInTheDocument();
     expect(screen.getByText("Loudness matched")).toBeInTheDocument();
     fireEvent.keyDown(document.body, { code: "Space" });
     expect(control).toHaveBeenLastCalledWith({ type: "switch" });
@@ -211,5 +212,18 @@ describe("PlayButton", () => {
     expect(button).toHaveAttribute("title", "File missing");
     act(() => accept({ ...loaded, status: "playing" }));
     expect(screen.getByRole("button", { name: "Pause Drone Study" })).toBeEnabled();
+  });
+});
+
+describe("heardNow", () => {
+  it("places an aligned B in its own time, and A on the timeline", () => {
+    player.playPair("a", "b", { offsetMs: 250 });
+    const pair = { side: "a", matched: false, blind: false, first: null, trackIds: ["a", "b"] };
+    accept({ ...loaded, positionMs: 1_000, pair } as PlaybackState);
+    expect(heardNow()).toBe(1_000);
+    accept({ ...loaded, positionMs: 1_000, pair: { ...pair, side: "b" } } as PlaybackState);
+    expect(heardNow()).toBe(1_250);
+    accept({ ...loaded, positionMs: 1_000 });
+    expect(heardNow()).toBe(1_000);
   });
 });

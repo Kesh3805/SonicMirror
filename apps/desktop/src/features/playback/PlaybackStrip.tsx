@@ -1,5 +1,5 @@
 import { ArrowLeftRight, Pause, Play, Repeat, Square, Volume2, X } from "lucide-react";
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { Link } from "react-router";
 import type { Band, PlaybackState } from "../../ipc/types";
 import { formatDuration } from "../../lib/format";
@@ -96,7 +96,7 @@ function Scrubber({ durationMs }: { durationMs: number | null }) {
   const position = usePosition();
   return (
     <>
-      <span className="sm-player-time sm-data">{formatDuration(position)}</span>
+      <span className="sm-player-time">{formatDuration(position)}</span>
       {durationMs !== null && (
         <>
           <input
@@ -111,7 +111,7 @@ function Scrubber({ durationMs }: { durationMs: number | null }) {
             style={{ "--sm-range": `${(position / durationMs) * 100}%` } as React.CSSProperties}
             onChange={(e) => player.seek(Number(e.target.value))}
           />
-          <span className="sm-player-time sm-data">{formatDuration(durationMs)}</span>
+          <span className="sm-player-time">{formatDuration(durationMs)}</span>
         </>
       )}
     </>
@@ -131,10 +131,10 @@ function announcement(s: PlaybackState): string {
 }
 
 /**
- * Playback strip (Redesign brief §4.1). Empty until a track is chosen, then
- * the transport for it. The play button is the only oxide control.
+ * The player in the dock. Empty until a track is chosen, then the transport
+ * for it, with the track's own disc turning beside its title.
  */
-export function PlaybackStrip() {
+export function PlaybackStrip({ art }: { art?: ReactNode }) {
   const state = usePlayback();
   const { track, pair, status, passage, looping, volume, error } = state;
   const loaded = track !== null || pair !== null;
@@ -161,10 +161,11 @@ export function PlaybackStrip() {
   const running = status === "playing" || status === "loading";
   return (
     <footer className="sm-player" aria-label="Playback" data-loaded="">
+      {art}
       <div className="sm-player-track">
         {track ? (
           <Link to={`/tracks/${track.id}`} className="sm-player-title" title={track.title}>
-            {pair && `${SIDE_NAME[pair.side]} · `}
+            {pair && `${SIDE_NAME[pair.side]}: `}
             {track.title}
           </Link>
         ) : (
@@ -194,9 +195,9 @@ export function PlaybackStrip() {
           onClick={player.toggle}
         >
           {running ? (
-            <Pause size={16} aria-hidden="true" />
+            <Pause size={18} fill="currentColor" aria-hidden="true" />
           ) : (
-            <Play size={16} aria-hidden="true" />
+            <Play size={18} fill="currentColor" aria-hidden="true" />
           )}
         </button>
         <button
@@ -225,7 +226,7 @@ export function PlaybackStrip() {
         {pair && (
           <button
             type="button"
-            className="sm-button sm-button-secondary sm-player-switch sm-data"
+            className="sm-button sm-button-secondary sm-player-switch"
             aria-label={`Hearing ${SIDE_NAME[pair.side]}. Switch to the other recording`}
             title="Switch recording (Space)"
             onClick={player.switchSide}
@@ -235,7 +236,7 @@ export function PlaybackStrip() {
           </button>
         )}
         {passage && (
-          <span className="sm-player-passage sm-data">
+          <span className="sm-player-passage">
             {formatTimecode(passage.startMs)}–{formatTimecode(passage.endMs)}
             <button
               type="button"

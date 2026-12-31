@@ -1,79 +1,176 @@
+/* The disc and what is said about it share one centre line: the needle. The
+   rows above and below it always grow together, so the line stays level. */
 .sm-obs {
-  container: obs / inline-size;
+  --sm-disc: clamp(420px, min(54vw, calc(100vh - 128px)), 900px);
+  gap: var(--sm-space-16);
+}
+
+.sm-obs-hero {
+  display: grid;
+  grid-template-columns: var(--sm-disc) minmax(0, 1fr);
+  grid-template-rows: 1fr 88px 1fr;
+  column-gap: var(--sm-space-10);
+  min-height: var(--sm-disc);
+  margin-left: calc(var(--sm-content-padding) * -0.6);
+}
+
+.sm-turntable {
+  display: contents;
+}
+
+.sm-turntable-disc {
+  position: relative;
+  grid-area: 1 / 1 / 4 / 2;
+  align-self: center;
+  width: var(--sm-disc);
+  border-radius: 50%;
+  touch-action: none;
+}
+
+.sm-turntable-disc[data-playable] {
+  cursor: grab;
+}
+
+.sm-turntable-disc:active {
+  cursor: grabbing;
+}
+
+.sm-needle {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 60%;
+  /* Reaches the play button across the column gap. */
+  width: calc(40% + var(--sm-space-10));
+  height: 2px;
+  background: var(--sm-ink);
+  pointer-events: none;
+}
+
+.sm-turntable-play {
+  grid-area: 2 / 2;
+  display: flex;
+  align-items: center;
+  gap: var(--sm-space-4);
+  min-width: 0;
+}
+
+.sm-play-needle {
+  flex: none;
+}
+
+.sm-clock {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sm-space-3);
+}
+
+.sm-clock-now {
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-weight: var(--sm-weight-bold);
+}
+
+.sm-turntable-readout {
+  min-height: 1.45em;
+  font-size: var(--sm-type-label);
+  color: var(--sm-muted);
 }
 
 .sm-obs-header {
+  grid-area: 1 / 2;
   display: flex;
   flex-direction: column;
-  gap: var(--sm-space-2);
+  gap: var(--sm-space-3);
   min-width: 0;
+  padding-block: var(--sm-space-4);
+}
+
+.sm-obs-title {
+  font-weight: var(--sm-weight-bold);
+  line-height: var(--sm-leading-tight);
+  letter-spacing: var(--sm-tracking-display);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  font-size: var(--sm-type-page);
+}
+
+.sm-obs-title[data-size="large"] {
+  font-size: clamp(48px, 5.6vw, 96px);
+}
+
+.sm-obs-title[data-size="small"] {
+  font-size: 38px;
+  letter-spacing: -0.035em;
+}
+
+.sm-obs-credits {
+  font-size: var(--sm-type-subhead);
+  line-height: 1.35;
 }
 
 .sm-obs-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--sm-space-2);
-  margin-top: var(--sm-space-2);
 }
 
-.sm-obs-title {
-  font-family: var(--sm-font-display);
-  font-size: var(--sm-type-page);
-  line-height: var(--sm-leading-tight);
-  letter-spacing: var(--sm-tracking-display);
-  font-weight: var(--sm-weight-regular);
-  max-width: 24ch;
-  overflow-wrap: anywhere;
+.sm-obs-facts {
+  grid-area: 3 / 2;
+  padding-block: var(--sm-space-4);
+  min-width: 0;
 }
 
-@container obs (min-width: 960px) {
-  .sm-obs-title {
-    font-size: var(--sm-type-display);
-    line-height: var(--sm-leading-display);
-  }
-}
-
-.sm-obs-credits {
-  font-size: var(--sm-type-subhead);
-}
-
-.sm-obs-lead {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sm-space-4);
-}
-
-/* Lanes left, measurements right when there is room; stacked otherwise. */
-.sm-obs-body {
+.sm-key-facts {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sm-space-10);
-  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--sm-space-4) var(--sm-space-3);
+  margin: 0;
 }
 
-@container obs (min-width: 960px) {
-  .sm-obs-body {
-    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
-  }
-
-  .sm-obs-lanes {
-    position: sticky;
-    top: 0;
-  }
+.sm-key-facts dt {
+  font-size: var(--sm-type-label);
+  color: var(--sm-muted);
 }
 
-.sm-obs-lanes {
+.sm-key-facts dd {
+  margin: 0;
+}
+
+.sm-key-value {
+  font-size: var(--sm-type-num-lg);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-weight: var(--sm-weight-bold);
+  white-space: nowrap;
+}
+
+.sm-key-value span {
+  font-size: var(--sm-type-small);
+  letter-spacing: 0;
+}
+
+.sm-key-reason {
+  font-size: var(--sm-type-label);
+  line-height: 1.3;
+}
+
+.sm-obs-lanes,
+.sm-obs-source {
   display: flex;
   flex-direction: column;
-  gap: var(--sm-space-3);
+  gap: var(--sm-space-5);
   min-width: 0;
 }
 
-.sm-obs-measures {
-  min-width: 0;
+.sm-obs-lanes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm-space-6);
 }
 
-/* Provenance: hairline boxes joined by faint arrows. */
 .sm-provenance {
   display: flex;
   flex-wrap: wrap;
@@ -82,24 +179,21 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  font-size: var(--sm-type-label);
 }
 
 .sm-provenance-step {
-  padding: 2px var(--sm-space-2);
-  border: var(--sm-line) solid var(--sm-rule);
-  border-radius: var(--sm-radius-small);
-  font-family: var(--sm-font-data);
-  font-size: var(--sm-type-num-sm);
-  color: var(--sm-muted);
-  font-variant-numeric: tabular-nums lining-nums;
+  padding: var(--sm-space-1) var(--sm-space-3);
+  border-radius: var(--sm-radius-round);
+  background: var(--sm-inset);
 }
 
 .sm-provenance-step[data-tone="danger"] {
-  box-shadow: inset var(--sm-mark) 0 0 var(--sm-danger);
-  color: var(--sm-ink);
+  color: var(--sm-danger);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--sm-danger);
 }
 
 .sm-provenance-arrow {
   color: var(--sm-faint);
-  font-size: var(--sm-type-label);
 }
