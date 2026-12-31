@@ -25,8 +25,9 @@ the collection as an acoustic landscape:
 
 - **Library** — import local folders, search and organize, without ever modifying your files.
 - **Track Observatory** — the waveform, spectrogram and validated measurements of a single
-  recording: loudness (ITU-R BS.1770), spectral centroid, rolloff, flatness, flux, MFCCs and an
-  explicitly *estimated* tempo.
+  recording: loudness (ITU-R BS.1770), spectral centroid, rolloff, flatness, flux, MFCCs,
+  loudness, sharpness and roughness as heard at a stated level, and an explicitly *estimated*
+  tempo. Its harmonic and percussive parts can be viewed apart.
 - **Sonic Atlas** — every analyzed track placed on a 2D map by its acoustic features, with
   nearest neighbors computed in the original feature space rather than read off the picture.
 - **Comparison** — two recordings side by side, measurement by measurement.
