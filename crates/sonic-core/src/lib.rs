@@ -6,4 +6,5 @@ pub mod analysis;
 pub mod domain;
 pub mod dsp;
 pub mod media;
+pub mod scout;
 pub mod similarity;
