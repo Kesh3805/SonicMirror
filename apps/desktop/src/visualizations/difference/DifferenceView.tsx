@@ -100,7 +100,7 @@ export function DifferenceView({
       </div>
       <div className="sm-lane">
         <div className="sm-lane-gutter" aria-hidden="true">
-          <span className="sm-lane-label">Freq</span>
+          <span className="sm-lane-label">Pitch</span>
           <span className="sm-lane-tick sm-freq-tick" style={{ bottom: 0 }}>
             0
           </span>
@@ -126,7 +126,7 @@ export function DifferenceView({
             const value =
               db === null ? "not compared" : `${sign}${formatNumber(db, 1)}${THIN}dB`;
             setReadout(
-              `${formatTimecode(startMs + x * spanMs)} · ${f.value}${THIN}${f.unit} · ${value}`,
+              `${formatTimecode(startMs + x * spanMs)}, ${f.value}${THIN}${f.unit}, ${value}`,
             );
           }}
           onPointerLeave={() => setReadout(null)}
@@ -150,14 +150,14 @@ export function DifferenceView({
         </div>
       </div>
       <div className="sm-colour-ruler">
-        <span className="sm-data">
-          {mode === "level" ? `A louder ≥${THIN}18` : `≤${THIN}−80`}
+        <span>
+          {mode === "level" ? `A louder by 18${THIN}dB or more` : `−80${THIN}dB or less`}
         </span>
         <span className="sm-difference-ruler" data-mode={mode} aria-hidden="true" />
-        <span className="sm-data">
-          {mode === "level" ? `B louder ≥${THIN}18${THIN}dB` : `≥${THIN}0${THIN}dB`}
+        <span>
+          {mode === "level" ? `B louder by 18${THIN}dB or more` : `0${THIN}dB or more`}
         </span>
-        {readout && <span className="sm-data">{readout}</span>}
+        {readout && <span>{readout}</span>}
       </div>
       <figcaption className="sm-lanes-caption">
         {mode === "level"

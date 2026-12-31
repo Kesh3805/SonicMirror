@@ -51,6 +51,9 @@ measurements and controls never depend on them.
 - The strongest mark is solid ink: main action, selection, current place, playhead.
 - A measured quantity that is not pitch uses the grey ramp `--sm-seq-0` to `--sm-seq-4`, so it
   cannot be mistaken for pitch.
+- One exception: a level difference has a sign, which grey cannot show. The difference view under
+  Compare uses a dull slate (A louder) and brown (B louder) that meet in the ground colour, with a
+  legend in words.
 - A and B are told apart by side and by a filled or hollow letter, never by colour.
 - Blue is the focus ring and red-brown is failure. Both always come with a shape or words.
 - `contrast.test.ts` checks the text and control pairs in both themes.
