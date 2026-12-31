@@ -33,6 +33,8 @@ pub struct StoredAnalysis {
     pub waveform_path: Option<String>,
     #[serde(skip)]
     pub spectrogram_path: Option<String>,
+    #[serde(skip)]
+    pub streams_path: Option<String>,
 }
 
 fn status_str(status: FeatureStatus) -> &'static str {
@@ -258,6 +260,7 @@ impl Catalog {
 
         let waveform_path = self.artifact_path(&analysis_id, "waveform")?;
         let spectrogram_path = self.artifact_path(&analysis_id, "spectrogram")?;
+        let streams_path = self.artifact_path(&analysis_id, "streams")?;
 
         Ok(Some(StoredAnalysis {
             analysis_id,
@@ -268,6 +271,7 @@ impl Catalog {
             features,
             waveform_path,
             spectrogram_path,
+            streams_path,
         }))
     }
 }

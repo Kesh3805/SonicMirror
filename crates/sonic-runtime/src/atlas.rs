@@ -437,6 +437,7 @@ mod tests {
             texture_coverage: "full".into(),
             pulse_available: false,
             measured: true,
+            harmony_available: false,
         }
     }
 

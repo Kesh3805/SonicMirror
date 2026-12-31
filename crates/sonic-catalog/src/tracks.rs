@@ -41,13 +41,15 @@ pub struct TrackRecord {
     pub pulse_available: bool,
     /// It has full measurements, even while newer ones are being made.
     pub measured: bool,
+    /// Pitch classes were measured, so its harmony can be read.
+    pub harmony_available: bool,
 }
 
 pub(crate) const TRACK_COLUMNS: &str = "id, title, artist_display, album_display, genre, release_year, \
      duration_ms, sample_rate_hz, channel_count, codec, availability, path_display, \
      content_hash, created_at_ms, analysis_state, analysis_error, \
      album_artist, disc_number, track_number, texture_coverage, pulse_available, \
-     measured";
+     measured, harmony_available";
 
 pub(crate) fn track_from_row(row: &Row<'_>) -> rusqlite::Result<TrackRecord> {
     Ok(TrackRecord {
@@ -75,6 +77,7 @@ pub(crate) fn track_from_row(row: &Row<'_>) -> rusqlite::Result<TrackRecord> {
         texture_coverage: row.get(19)?,
         pulse_available: row.get(20)?,
         measured: row.get(21)?,
+        harmony_available: row.get(22)?,
     })
 }
 
