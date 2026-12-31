@@ -13,7 +13,9 @@ import type {
   PlaybackState,
   SpectrogramView,
   StoredAnalysis,
+  TextureSearch,
   TrackComparison,
+  TrackPreview,
   TrackRecord,
   WaveformView,
 } from "./types";
@@ -66,6 +68,10 @@ export const ipc = {
   getTrack: (trackId: string) => call<TrackRecord>("library_get_track", { trackId }),
   getAnalysis: (trackId: string) =>
     call<StoredAnalysis | null>("analysis_get_features", { trackId }),
+  getPreview: (trackId: string) =>
+    call<TrackPreview | null>("analysis_get_preview", { trackId }),
+  textureSearch: (trackId: string, k: number) =>
+    call<TextureSearch>("texture_search", { trackId, k }),
   getWaveform: (trackId: string, targetBuckets: number) =>
     call<WaveformView>("analysis_get_waveform", { trackId, targetBuckets }),
   getSpectrogram: (trackId: string, columns: number, bands: number) =>

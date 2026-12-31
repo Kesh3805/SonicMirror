@@ -32,6 +32,32 @@ export interface TrackRecord {
   analysisState: "none" | "queued" | "running" | "failed" | "cancelled" | "ready";
   /** Why the last analysis failed. */
   analysisError: string | null;
+  /** How much of the track its texture was measured from. */
+  textureCoverage: "none" | "preview" | "full";
+  /** A steady pulse was found, so there is a tempo. */
+  pulseAvailable: boolean;
+}
+
+/** The quick first pass: texture measured from a few excerpts only. */
+export interface TrackPreview {
+  version: string;
+  windows: { startMs: number; endMs: number }[];
+  features: AudioFeature[];
+}
+
+export interface TextureSearch {
+  coverage: TrackRecord["textureCoverage"];
+  /** Other tracks that could be compared; below `needed` there are no matches. */
+  compared: number;
+  needed: number;
+  matches: {
+    trackId: string;
+    title: string;
+    artist: string | null;
+    distance: number;
+    contributions: Record<string, number>;
+    coverage: "preview" | "full";
+  }[];
 }
 
 export interface StoredAnalysis {
@@ -88,7 +114,8 @@ export interface LibraryActivity {
   scan: { folder: string | null; files: number } | null;
   lastScan: ScanReport | null;
   paused: boolean;
-  jobs: { queued: number; running: number; failed: number; cancelled: number };
+  /** `unscouted` counts queued tracks still waiting for the quick first pass. */
+  jobs: { queued: number; unscouted: number; running: number; failed: number; cancelled: number };
 }
 
 export interface AppInfo {

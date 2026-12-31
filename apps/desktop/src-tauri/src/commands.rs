@@ -4,10 +4,12 @@
 use std::sync::Arc;
 
 use serde::Serialize;
-use sonic_catalog::{CollectionSummary, MembershipChange, StoredAnalysis, TrackRecord};
+use sonic_catalog::{
+    CollectionSummary, MembershipChange, StoredAnalysis, StoredScout, TrackRecord,
+};
 use sonic_runtime::{
-    AtlasNeighbour, AtlasSnapshot, LibraryService, RuntimeError, SpectrogramView, TrackComparison,
-    WaveformView,
+    AtlasNeighbour, AtlasSnapshot, LibraryService, RuntimeError, SpectrogramView, TextureSearch,
+    TrackComparison, WaveformView,
 };
 use tauri::State;
 
@@ -105,6 +107,27 @@ pub async fn analysis_get_spectrogram(
 ) -> CommandResult<SpectrogramView> {
     let library = Arc::clone(&library);
     blocking(move || library.spectrogram(&track_id, columns, bands)).await
+}
+
+/// The quick first pass of a track that has not been analyzed yet.
+#[tauri::command]
+pub async fn analysis_get_preview(
+    library: State<'_, Library>,
+    track_id: String,
+) -> CommandResult<Option<StoredScout>> {
+    let library = Arc::clone(&library);
+    blocking(move || library.preview(&track_id)).await
+}
+
+/// Tracks closest in texture, among all heard so far.
+#[tauri::command]
+pub async fn texture_search(
+    library: State<'_, Library>,
+    track_id: String,
+    k: usize,
+) -> CommandResult<TextureSearch> {
+    let library = Arc::clone(&library);
+    blocking(move || library.texture_search(&track_id, k)).await
 }
 
 #[tauri::command]

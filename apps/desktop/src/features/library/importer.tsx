@@ -109,6 +109,15 @@ export function ImportStatus() {
                 <Count n={scan.files} of="audio file" /> found
               </p>
             )}
+            {jobs.unscouted > 0 && !paused && (
+              <p>
+                Quick first pass · <Count n={jobs.unscouted} of="track" /> to go
+                <span className="sm-import-note">
+                  {" "}
+                  Each can be searched by texture once heard.
+                </span>
+              </p>
+            )}
             {left > 0 && (
               <p>
                 {paused ? "Analysis paused" : "Analyzing"} ·{" "}

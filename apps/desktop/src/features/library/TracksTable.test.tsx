@@ -21,6 +21,8 @@ const base: TrackRecord = {
   trackNumber: null,
   analysisState: "ready",
   analysisError: null,
+  textureCoverage: "full",
+  pulseAvailable: false,
 };
 
 function renderTable(tracks: TrackRecord[]) {

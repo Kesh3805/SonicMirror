@@ -71,6 +71,13 @@ describe("ImportStatus", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/^Analyzing tracks\.$/);
   });
 
+  it("names the quick first pass while it runs", () => {
+    renderStatus();
+    tell({ jobs: { ...QUIET.jobs, queued: 40, unscouted: 12 } });
+    expect(panel()).toHaveTextContent("Quick first pass · 12 tracks to go");
+    expect(panel()).toHaveTextContent("Analyzing · 40 tracks to go");
+  });
+
   it("pauses, resumes and cancels", async () => {
     renderStatus();
     tell({ jobs: { ...QUIET.jobs, queued: 2 } });
@@ -119,7 +126,7 @@ describe("useLibrarySync", () => {
       tell({ jobs: { ...QUIET.jobs, queued: 2 } });
       expect(reloaded()).toEqual([]);
       act(() => vi.advanceTimersByTime(2000));
-      expect(reloaded()).toEqual(["tracks", "track", "analysis", "collections"]);
+      expect(reloaded()).toEqual(["tracks", "track", "analysis", "preview", "collections"]);
       tell({});
       expect(reloaded()).toContain("atlas");
       const count = reloaded().length;

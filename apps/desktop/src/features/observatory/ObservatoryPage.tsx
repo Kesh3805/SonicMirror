@@ -10,6 +10,7 @@ import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { THIN, formatChannels, formatCodec, formatDuration, formatSampleRate } from "../../lib/format";
 import { PlayButton } from "../playback/PlayButton";
 import { buildHeadline } from "./headline";
+import { Lenses, Preview, SimilarTexture } from "./Lenses";
 import { MeasurementGrid } from "./MeasurementGrid";
 import { ProvenanceChain } from "./ProvenanceChain";
 import { PlayableSpectrogram, PlayableWaveform } from "./PlayableLanes";
@@ -72,6 +73,11 @@ export function ObservatoryPage() {
   const analysis = useQuery({
     queryKey: ["analysis", trackId],
     queryFn: () => ipc.getAnalysis(trackId),
+  });
+  const preview = useQuery({
+    queryKey: ["preview", trackId],
+    queryFn: () => ipc.getPreview(trackId),
+    enabled: analysis.data === null,
   });
   const waveform = useQuery({
     queryKey: ["waveform", trackId, WAVEFORM_BUCKETS],
@@ -142,13 +148,19 @@ export function ObservatoryPage() {
         ) : (
           analysis.isSuccess && <ProvenanceChain analysis={analysis.data} />
         )}
+        <Lenses track={t} />
       </div>
 
       {analysis.data === null && (
-        <EmptyState title="Not analyzed yet." size="section">
-          {NOT_ANALYZED[t.analysisState](t.analysisError)} Nothing here is estimated.
+        <EmptyState
+          title={preview.data ? "Not analyzed in full yet." : "Not analyzed yet."}
+          size="section"
+        >
+          {NOT_ANALYZED[t.analysisState](t.analysisError)}
+          {!preview.data && " Nothing here is estimated."}
         </EmptyState>
       )}
+      {analysis.data === null && preview.data && <Preview preview={preview.data} />}
 
       {analysis.data && (
         <div className="sm-obs-body">
@@ -186,6 +198,8 @@ export function ObservatoryPage() {
           </section>
         </div>
       )}
+
+      <SimilarTexture track={t} />
     </div>
   );
 }
