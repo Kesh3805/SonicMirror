@@ -16,6 +16,7 @@ pub mod roughness;
 pub mod spectral;
 pub mod spectrogram;
 pub mod streams;
+pub mod structure;
 pub mod synth;
 pub mod tempo;
 pub mod tonal;
