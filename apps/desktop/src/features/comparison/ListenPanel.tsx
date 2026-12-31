@@ -2,12 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { ipc, isApplicationError, isNativeRuntime } from "../../ipc/client";
-import type { Levels, Passage } from "../../ipc/types";
+import type { Levels, Passage, SignalComparison } from "../../ipc/types";
 import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { THIN, formatDuration, formatNumber } from "../../lib/format";
 import { WaveformCanvas } from "../../visualizations/waveform/WaveformCanvas";
 import { UNAVAILABLE_REASONS } from "../observatory/featureCatalog";
-import { player, positionNow, usePlayback, usePosition } from "../playback/playback";
+import { AlignSection, listeningOffset } from "./AlignSection";
+import { playbackNow, player, positionNow, usePlayback, usePosition } from "../playback/playback";
 
 const BUCKETS = 1600;
 
@@ -31,9 +32,16 @@ export function ListenPanel({ a, b }: { a: string | null; b: string | null }) {
   // Measuring takes a moment; only the latest request may start playback.
   const request = useRef(0);
 
-  const levelsQuery = (p: Passage | null) => ({
-    queryKey: ["levels", a, b, p],
-    queryFn: () => ipc.matchLevels(a!, b!, p),
+  // Kept here so that a blind trial does not lose it.
+  const [found, setFound] = useState<SignalComparison | null>(null);
+  const [aligning, setAligning] = useState(false);
+  const [alignProblem, setAlignProblem] = useState<unknown>(null);
+  const [drift, setDrift] = useState(false);
+  const offset = listeningOffset(found);
+
+  const levelsQuery = (p: Passage | null, at = offset) => ({
+    queryKey: ["levels", a, b, p, at],
+    queryFn: () => ipc.matchLevels(a!, b!, p, at),
     staleTime: Infinity,
   });
   const blind = pair?.blind ?? false;
@@ -47,8 +55,14 @@ export function ListenPanel({ a, b }: { a: string | null; b: string | null }) {
   const mine = pair?.trackIds?.[0] === a && pair?.trackIds?.[1] === b;
 
   const play = async (
-    options: { blind?: boolean; positionMs?: number; passage?: Passage | null } = {},
+    options: {
+      blind?: boolean;
+      positionMs?: number;
+      passage?: Passage | null;
+      second?: boolean;
+    } = {},
     match = matching,
+    at = offset,
   ) => {
     if (a === null || b === null) return;
     const id = ++request.current;
@@ -56,17 +70,44 @@ export function ListenPanel({ a, b }: { a: string | null; b: string | null }) {
     setPassage(over);
     setProblem(null);
     try {
-      const found = match ? await client.fetchQuery(levelsQuery(over)) : null;
+      const levels = match ? await client.fetchQuery(levelsQuery(over, at)) : null;
       if (id !== request.current) return;
       player.playPair(a, b, {
         positionMs: options.positionMs ?? over?.startMs ?? 0,
-        second: mine && pair?.side === "b",
+        second: options.second ?? (mine && pair?.side === "b"),
         blind: options.blind ?? false,
-        ...(found?.matched && { gainsDb: found.matched.gainsDb }),
+        offsetMs: at,
+        ...(levels?.matched && { gainsDb: levels.matched.gainsDb }),
         ...(over && { passage: over, looping: true }),
       });
     } catch (e) {
       if (id === request.current) setProblem(e);
+    }
+  };
+
+  const align = async () => {
+    if (a === null || b === null) return;
+    setAligning(true);
+    setAlignProblem(null);
+    try {
+      const next = await ipc.align(a, b, passage, drift);
+      setFound(next);
+      const at = listeningOffset(next);
+      // Seconds have passed: go by what is playing now, and leave a blind
+      // trial alone.
+      const now = playbackNow();
+      const same = now.pair?.trackIds?.[0] === a && now.pair.trackIds[1] === b;
+      if (!same || now.pair?.blind || at === offset) return;
+      if (now.status === "playing") {
+        void play({ positionMs: positionNow(), second: now.pair?.side === "b" }, matching, at);
+      } else if (now.status !== "idle") {
+        // Paused at the old position; the next start uses the new one.
+        player.stop();
+      }
+    } catch (e) {
+      setAlignProblem(e);
+    } finally {
+      setAligning(false);
     }
   };
 
@@ -110,6 +151,7 @@ export function ListenPanel({ a, b }: { a: string | null; b: string | null }) {
   const last = choices.at(-1);
   const listening = mine && state.status !== "idle";
   return (
+    <>
     <section className="sm-listen" aria-labelledby="listen-title">
       <h2 id="listen-title" className="sm-compare-section-title">
         Listen
@@ -215,6 +257,17 @@ export function ListenPanel({ a, b }: { a: string | null; b: string | null }) {
         ready && <p className="sm-compare-note">Measuring loudness…</p>
       )}
     </section>
+    <AlignSection
+      found={found}
+      busy={aligning}
+      problem={alignProblem}
+      drift={drift}
+      passage={passage}
+      disabled={!ready || missing !== undefined}
+      onDrift={setDrift}
+      onAlign={() => void align()}
+    />
+    </>
   );
 }
 

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use sonic_catalog::TrackRecord;
 use sonic_playback::{Command, Control, PairOptions, PassageMs, PlaybackState, Player, Track};
-use sonic_runtime::{LevelMatch, Stretch};
+use sonic_runtime::{LevelMatch, SignalComparison, Stretch};
 use tauri::State;
 
 use crate::commands::{CommandResult, Library, blocking};
@@ -87,6 +87,21 @@ pub async fn comparison_match_levels(
         )
     })
     .await
+}
+
+/// Line two tracks up over a passage and compare them sample by sample where
+/// that is justified. Takes seconds.
+#[tauri::command]
+pub async fn comparison_align(
+    library: State<'_, Library>,
+    left_track_id: String,
+    right_track_id: String,
+    passage: Option<Stretch>,
+    allow_drift: bool,
+) -> CommandResult<SignalComparison> {
+    let library = Arc::clone(&library);
+    blocking(move || library.compare_signals(&left_track_id, &right_track_id, passage, allow_drift))
+        .await
 }
 
 #[allow(clippy::needless_pass_by_value)] // Tauri injects state by value

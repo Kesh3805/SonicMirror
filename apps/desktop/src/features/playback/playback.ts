@@ -63,6 +63,9 @@ export function usePlayback(): PlaybackState {
   return useSyncExternalStore(subscribe, read).state;
 }
 
+/** The state at this moment, for use after waiting for something. */
+export const playbackNow = (): PlaybackState => snapshot.state;
+
 /** Position `elapsed` ms after `s` was reported. */
 export function positionAfter(s: PlaybackState, elapsed: number): number {
   if (s.status !== "playing") return s.positionMs;
