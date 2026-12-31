@@ -41,6 +41,8 @@ const track = (id: string, title: string): TrackRecord => ({
   trackNumber: null,
   analysisState: "ready",
   analysisError: null,
+  textureCoverage: "full",
+  pulseAvailable: false,
 });
 
 const summary = (over: Partial<CollectionSummary> = {}): CollectionSummary => ({

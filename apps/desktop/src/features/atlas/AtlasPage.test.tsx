@@ -292,6 +292,8 @@ describe("AtlasPage", () => {
       trackNumber: null,
       analysisState: "ready",
       analysisError: null,
+      textureCoverage: "full",
+      pulseAvailable: false,
       updatedAtMs: 0,
     });
     renderPage();

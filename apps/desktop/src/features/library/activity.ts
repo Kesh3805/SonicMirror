@@ -11,7 +11,7 @@ export const QUIET: LibraryActivity = {
   scan: null,
   lastScan: null,
   paused: false,
-  jobs: { queued: 0, running: 0, failed: 0, cancelled: 0 },
+  jobs: { queued: 0, unscouted: 0, running: 0, failed: 0, cancelled: 0 },
 };
 
 /** Shortest time between two reloads of the lists while work is under way. */
@@ -66,9 +66,9 @@ export function isWorking(a: LibraryActivity): boolean {
   return a.scan !== null || a.jobs.running > 0 || (!a.paused && a.jobs.queued > 0);
 }
 
-const LISTS = [["tracks"], ["track"], ["analysis"], collectionKeys.all];
+const LISTS = [["tracks"], ["track"], ["analysis"], ["preview"], collectionKeys.all];
 /** Costly to compute, so only brought up to date once the work ends. */
-const DERIVED = [["atlas"], ["atlas-neighbours"], ["waveform"], ["spectrogram"], ["comparison"]];
+const DERIVED = [["texture"], ["atlas"], ["atlas-neighbours"], ["waveform"], ["spectrogram"], ["comparison"]];
 
 function reload(client: QueryClient, keys: readonly (readonly string[])[]) {
   for (const queryKey of keys) void client.invalidateQueries({ queryKey });

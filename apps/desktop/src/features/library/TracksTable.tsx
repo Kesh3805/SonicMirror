@@ -60,7 +60,10 @@ export function TracksTable({ tracks }: { tracks: TrackRecord[] }) {
                 <td className="sm-col-num sm-data">{formatDuration(t.durationMs)}</td>
                 <td className="sm-col-codec sm-data">{formatCodec(t.codec)}</td>
                 <td className="sm-col-status">
-                  {unavailable ?? ANALYSIS_LABEL[t.analysisState]}
+                  {unavailable ??
+                    (t.textureCoverage === "preview" && t.analysisState === "queued"
+                      ? "Preview"
+                      : ANALYSIS_LABEL[t.analysisState])}
                 </td>
               </tr>
             );
