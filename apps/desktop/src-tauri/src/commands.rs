@@ -9,8 +9,9 @@ use sonic_catalog::{
     CollectionSummary, MembershipChange, StoredAnalysis, StoredScout, TrackRecord,
 };
 use sonic_runtime::{
-    AtlasNeighbour, AtlasSnapshot, DecompositionView, LibraryService, RuntimeError,
-    SpectrogramView, TextureSearch, TrackComparison, WaveformView,
+    AtlasNeighbour, AtlasSnapshot, DecompositionView, LanesView, LibraryService, RhythmView,
+    RuntimeError, SimilarityMap, SpectrogramView, Stretch, TextureSearch, TrackComparison,
+    WaveformView,
 };
 use tauri::State;
 
@@ -122,6 +123,40 @@ pub async fn analysis_decompose(
     let library = Arc::clone(&library);
     let never = AtomicBool::new(false);
     blocking(move || library.decompose(&track_id, buckets, columns, bands, &never)).await
+}
+
+/// What happens within a track: changes, repeats, keys and onsets.
+#[tauri::command]
+pub async fn analysis_get_lanes(
+    library: State<'_, Library>,
+    track_id: String,
+    columns: usize,
+) -> CommandResult<LanesView> {
+    let library = Arc::clone(&library);
+    blocking(move || library.lanes(&track_id, columns)).await
+}
+
+/// The rhythm of a track or a passage of it, which may be marked as one cycle.
+#[tauri::command]
+pub async fn analysis_get_rhythm(
+    library: State<'_, Library>,
+    track_id: String,
+    passage: Option<Stretch>,
+    one_cycle: bool,
+) -> CommandResult<RhythmView> {
+    let library = Arc::clone(&library);
+    blocking(move || library.rhythm(&track_id, passage, one_cycle)).await
+}
+
+/// How alike every two moments of a track are.
+#[tauri::command]
+pub async fn analysis_get_similarity_map(
+    library: State<'_, Library>,
+    track_id: String,
+    size: usize,
+) -> CommandResult<SimilarityMap> {
+    let library = Arc::clone(&library);
+    blocking(move || library.similarity_map(&track_id, size)).await
 }
 
 /// The quick first pass of a track that has not been analyzed yet.
