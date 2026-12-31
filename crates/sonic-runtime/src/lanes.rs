@@ -15,6 +15,8 @@ type Result<T> = std::result::Result<T, RuntimeError>;
 /// Most columns of a lane and most cells along a side of the similarity map.
 pub const MAX_COLUMNS: usize = 4096;
 pub const MAX_MAP: usize = 256;
+/// Shortest section that is given a key: a chord or two suggest none.
+const KEY_FRAMES: usize = 8 * RATE as usize;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -146,7 +148,10 @@ fn lanes_view(streams: &Streams, columns: usize) -> LanesView {
         .map(|e| Section {
             start_ms: e[0],
             end_ms: e[1],
-            key: tonal::key(&chroma[frame(e[0])..frame(e[1]).min(chroma.len())]).map(key_view),
+            key: Some(&chroma[frame(e[0])..frame(e[1]).min(chroma.len())])
+                .filter(|part| part.len() >= KEY_FRAMES)
+                .and_then(tonal::key)
+                .map(key_view),
         })
         .collect();
 
