@@ -10,6 +10,8 @@ use std::sync::Arc;
 
 use rustfft::{Fft, FftPlanner, num_complex::Complex32};
 
+use super::contrast::SpectralContrast;
+use super::hpss::{EnergyShares, Separator};
 use super::mfcc::{self, MfccExtractor, MfccSummary};
 use super::spectrogram::{Spectrogram, SpectrogramBuilder};
 use super::window::hann;
@@ -19,7 +21,7 @@ use crate::domain::AudioFeature;
 pub const ALGORITHM_VERSION: &str = "spectral/1.0.0";
 
 /// Frames whose total power is below this are treated as silent and skipped.
-const SILENT_FRAME_POWER: f64 = 1e-12;
+pub(crate) const SILENT_FRAME_POWER: f64 = 1e-12;
 
 /// Floor that keeps logarithms and divisions finite on empty bins.
 const FLOOR: f64 = 1e-20;
@@ -95,6 +97,14 @@ const FEATURE_KEYS: [(&str, Option<&str>); 6] = [
     ("spectral_flux_mean", None),
 ];
 
+/// Measurements only a full analysis needs.
+#[derive(Debug)]
+struct Detail {
+    contrast: SpectralContrast,
+    separator: Separator,
+    shares: EnergyShares,
+}
+
 /// Streaming spectral analyzer.
 pub struct SpectralAnalyzer {
     config: SpectralConfig,
@@ -116,6 +126,7 @@ pub struct SpectralAnalyzer {
     rolloff: Running,
     flatness: Running,
     flux: Running,
+    detail: Option<Detail>,
 }
 
 impl std::fmt::Debug for SpectralAnalyzer {
@@ -165,7 +176,33 @@ impl SpectralAnalyzer {
             rolloff: Running::default(),
             flatness: Running::default(),
             flux: Running::default(),
+            detail: None,
         }
+    }
+
+    /// Also measure spectral contrast and the shares of harmonic and
+    /// percussive energy, which take longer than everything else here.
+    #[must_use]
+    pub fn with_detail(mut self) -> Self {
+        let (rate, frame) = (self.config.sample_rate, self.config.frame_size);
+        self.detail = Some(Detail {
+            contrast: SpectralContrast::new(rate, frame),
+            separator: Separator::new(frame / 2 + 1),
+            shares: EnergyShares::default(),
+        });
+        self
+    }
+
+    /// The measurements of [`Self::with_detail`]. Call once, at the end.
+    pub fn detail_features(&mut self) -> Vec<AudioFeature> {
+        let Some(detail) = &mut self.detail else {
+            return Vec::new();
+        };
+        let shares = &mut detail.shares;
+        detail.separator.finish(&mut |frame| shares.push(frame));
+        let mut out = vec![detail.contrast.feature()];
+        out.extend(detail.shares.features());
+        out
     }
 
     pub fn config(&self) -> &SpectralConfig {
@@ -231,6 +268,13 @@ impl SpectralAnalyzer {
         }
         // Every frame, silent ones included, so the image stays time-aligned.
         self.spectrogram.push(&self.power);
+        if let Some(detail) = &mut self.detail {
+            let shares = &mut detail.shares;
+            detail
+                .separator
+                .push(&self.scratch, &mut |frame| shares.push(frame));
+            detail.contrast.push(&self.power);
+        }
 
         let power: f64 = self.magnitudes.iter().map(|m| m * m).sum();
         if power < SILENT_FRAME_POWER {
