@@ -146,6 +146,8 @@
 }
 
 .sm-main {
+  /* Visually hidden text is placed absolutely; keep it inside the scroll area. */
+  position: relative;
   overflow-y: auto;
   min-height: 0;
   min-width: 0;
