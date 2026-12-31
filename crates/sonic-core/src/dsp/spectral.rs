@@ -14,6 +14,7 @@ use super::contrast::SpectralContrast;
 use super::hpss::{EnergyShares, Separator};
 use super::mfcc::{self, MfccExtractor, MfccSummary};
 use super::spectrogram::{Spectrogram, SpectrogramBuilder};
+use super::streams::{ONSET_BANDS, ONSET_EDGES_HZ};
 use super::window::hann;
 use crate::domain::AudioFeature;
 
@@ -116,6 +117,9 @@ pub struct SpectralAnalyzer {
     previous: Option<Vec<f64>>,
     log_previous: Vec<f64>,
     onset: Vec<f32>,
+    /// The onset strength of each band, and the bins where bands end.
+    band_onsets: Vec<[f32; ONSET_BANDS]>,
+    band_ends: [usize; ONSET_BANDS],
     frames: u64,
     mfcc: MfccExtractor,
     mfcc_summary: MfccSummary,
@@ -162,6 +166,15 @@ impl SpectralAnalyzer {
             previous: None,
             log_previous: vec![ONSET_FLOOR_DB; config.frame_size / 2 + 1],
             onset: Vec::new(),
+            band_onsets: Vec::new(),
+            band_ends: std::array::from_fn(|b| {
+                let bins = config.frame_size / 2 + 1;
+                let hz_per_bin = f64::from(config.sample_rate) / config.frame_size as f64;
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                ONSET_EDGES_HZ
+                    .get(b)
+                    .map_or(bins, |hz| ((hz / hz_per_bin).ceil() as usize).min(bins))
+            }),
             frames: 0,
             mfcc: MfccExtractor::new(config.sample_rate, config.frame_size / 2 + 1),
             mfcc_summary: MfccSummary::default(),
@@ -217,6 +230,12 @@ impl SpectralAnalyzer {
         &self.onset
     }
 
+    /// Onset strength of the low, middle and high band per frame: the mean rise
+    /// of a band's bins in dB.
+    pub fn band_onsets(&self) -> &[[f32; ONSET_BANDS]] {
+        &self.band_onsets
+    }
+
     /// Frames per second of the onset envelope.
     pub fn frame_rate(&self) -> f64 {
         f64::from(self.config.sample_rate) / self.config.hop_size as f64
@@ -226,13 +245,27 @@ impl SpectralAnalyzer {
         // A full-scale sine peaks at N/4 in a Hann-windowed FFT bin.
         let reference = self.config.frame_size as f64 / 4.0;
         let mut rise = 0.0;
-        for (m, prev) in self.magnitudes.iter().zip(self.log_previous.iter_mut()) {
-            let level = (20.0 * (m / reference).max(FLOOR).log10()).max(ONSET_FLOOR_DB);
-            rise += (level - *prev).max(0.0);
-            *prev = level;
+        let mut bands = [0.0; ONSET_BANDS];
+        let mut start = 0;
+        for (band, end) in bands.iter_mut().zip(self.band_ends) {
+            let before = &mut self.log_previous[start..end];
+            let mut sum = 0.0;
+            for (m, prev) in self.magnitudes[start..end].iter().zip(before) {
+                let level = (20.0 * (m / reference).max(FLOOR).log10()).max(ONSET_FLOOR_DB);
+                let risen = (level - *prev).max(0.0);
+                rise += risen;
+                sum += risen;
+                *prev = level;
+            }
+            #[allow(clippy::cast_possible_truncation)]
+            {
+                *band = (sum / (end - start).max(1) as f64) as f32;
+            }
+            start = end;
         }
         #[allow(clippy::cast_possible_truncation)]
         self.onset.push(rise as f32);
+        self.band_onsets.push(bands);
     }
 
     /// Feed mono samples at `config.sample_rate`. Returns descriptors for every

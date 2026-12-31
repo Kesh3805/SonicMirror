@@ -9,9 +9,10 @@
 //!          ├─► loudness and sharpness    (native rate, power of all channels)
 //!          ├─► waveform envelope         (native rate, channels combined)
 //!          └─► downmix ─► resample ─► spectral analyzer (22,050 Hz mono)
-//!                                  │      ├─► onset envelope ─► tempo
+//!                                  │      ├─► onset envelope ─► tempo, streams
 //!                                  │      └─► contrast, harmonic–percussive shares
-//!                                  └─► roughness
+//!                                  ├─► roughness
+//!                                  └─► streams (level, tilt, chroma, timbre)
 //! ```
 //!
 //! Cancellation is checked between decoded packets.
@@ -27,6 +28,7 @@ use crate::dsp::resample::{MonoResampler, downmix_mean};
 use crate::dsp::roughness::RoughnessMeter;
 use crate::dsp::spectral::{SpectralAnalyzer, SpectralConfig};
 use crate::dsp::spectrogram::Spectrogram;
+use crate::dsp::streams::{Streams, StreamsBuilder};
 use crate::dsp::tempo::tempo_feature;
 use crate::dsp::truepeak::TruePeakMeter;
 use crate::dsp::waveform::{EnvelopeBuilder, WaveformEnvelope};
@@ -38,7 +40,7 @@ use crate::media::{DecodedStream, MediaError, TechnicalProperties};
 pub const ENGINE_VERSION: &str = "sonic-engine/0.1.0";
 
 /// Version of the set of features the engine produces.
-pub const FEATURE_SCHEMA_VERSION: &str = "features/0.4.0";
+pub const FEATURE_SCHEMA_VERSION: &str = "features/0.5.0";
 
 const TECHNICAL_VERSION: &str = "technical/1.0.0";
 
@@ -54,6 +56,8 @@ pub struct AnalysisOutput {
     pub waveform: WaveformEnvelope,
     #[serde(skip)]
     pub spectrogram: Spectrogram,
+    #[serde(skip)]
+    pub streams: Streams,
 }
 
 /// Technical properties measured from the decoded stream.
@@ -116,6 +120,7 @@ pub fn analyze(
     let mut resampler = MonoResampler::new(sample_rate, spectral_config.sample_rate);
     let mut spectral = SpectralAnalyzer::new(spectral_config).with_detail();
     let mut roughness = RoughnessMeter::new(spectral_config.sample_rate);
+    let mut streams = StreamsBuilder::new(spectral_config.sample_rate);
     let mut mono = Vec::new();
     let mut frames: u64 = 0;
 
@@ -132,12 +137,14 @@ pub fn analyze(
         resampler.push(&mono, &mut |b| {
             spectral.push(b);
             roughness.push(b);
+            streams.push(b);
         });
         frames += block.frames() as u64;
     }
     resampler.finish(&mut |b| {
         spectral.push(b);
         roughness.push(b);
+        streams.push(b);
     });
 
     if frames == 0 {
@@ -175,6 +182,9 @@ pub fn analyze(
         spectral.frame_rate(),
     ));
 
+    let (streams, tonal) = streams.finish(spectral.band_onsets(), spectral.frame_rate());
+    features.extend(tonal);
+
     Ok(AnalysisOutput {
         engine_version: ENGINE_VERSION,
         feature_schema_version: FEATURE_SCHEMA_VERSION,
@@ -189,6 +199,7 @@ pub fn analyze(
         features,
         waveform: envelope.finish(),
         spectrogram: spectral.take_spectrogram(),
+        streams,
     })
 }
 
