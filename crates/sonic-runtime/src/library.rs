@@ -19,6 +19,7 @@ use sonic_core::domain::{ContentDigest, cache_key};
 use sonic_core::dsp::hpss;
 use sonic_core::dsp::spectral::SpectralConfig;
 use sonic_core::dsp::spectrogram::{self, Spectrogram};
+use sonic_core::dsp::streams::Streams;
 use sonic_core::dsp::waveform::{BASE_BUCKET_MS, WaveformEnvelope};
 use sonic_core::media::MediaError;
 
@@ -50,7 +51,7 @@ pub enum RuntimeError {
     Catalog(#[from] CatalogError),
     #[error("this track has not been analyzed")]
     NotAnalyzed,
-    #[error("the waveform artifact is missing or unreadable")]
+    #[error("what was measured from this track is missing or unreadable")]
     ArtifactUnavailable,
     #[error("this track is not on the Atlas")]
     NotOnMap,
@@ -241,11 +242,14 @@ impl LibraryService {
         let output = analysis::analyze(&mut open_stream(&job.path)?, cancelled)?;
         let waveform = output.waveform.to_bytes();
         let spectrogram = output.spectrogram.to_bytes();
+        let streams = output.streams.to_bytes();
         let artifacts = [
             self.artifacts
                 .write(ArtifactKind::Waveform, &key, &waveform)?,
             self.artifacts
                 .write(ArtifactKind::Spectrogram, &key, &spectrogram)?,
+            self.artifacts
+                .write(ArtifactKind::Streams, &key, &streams)?,
         ];
         // The digest and the measurements must describe the same bytes.
         if stamp(&job.path)? != before {
@@ -396,6 +400,20 @@ impl LibraryService {
         let full =
             Spectrogram::from_bytes(&bytes).map_err(|_| RuntimeError::ArtifactUnavailable)?;
         Ok(spectrogram_view(&full, columns, bands))
+    }
+
+    /// The stored streams of a track, which everything in [`crate::lanes`] is
+    /// computed from.
+    pub(crate) fn streams(&self, track_id: &str) -> Result<Streams> {
+        let path = self
+            .analysis(track_id)?
+            .and_then(|a| a.streams_path)
+            .ok_or(RuntimeError::NotAnalyzed)?;
+        let bytes = self
+            .artifacts
+            .read(&path)
+            .map_err(|_| RuntimeError::ArtifactUnavailable)?;
+        Streams::from_bytes(&bytes).map_err(|_| RuntimeError::ArtifactUnavailable)
     }
 
     /// Split a track into its harmonic, percussive and residual parts. This
@@ -688,7 +706,9 @@ fn view(envelope: &WaveformEnvelope, target: usize) -> WaveformView {
 
 /// Canonical JSON of every analysis setting that affects results.
 fn canonical_config() -> String {
-    use sonic_core::dsp::{contrast, hpss, loudness, mfcc, roughness, tempo, truepeak, zwicker};
+    use sonic_core::dsp::{
+        contrast, hpss, loudness, mfcc, roughness, streams, tempo, tonal, truepeak, zwicker,
+    };
     let s = SpectralConfig::default();
     format!(
         concat!(
@@ -700,7 +720,9 @@ fn canonical_config() -> String {
             "\"roughness\":{{\"frame\":{},\"hop\":{},\"version\":\"{}\"}},",
             "\"spectral\":{{\"frameSize\":{},\"hopSize\":{},\"rolloffFraction\":{},\"sampleRate\":{}}},",
             "\"spectrogram\":{{\"bands\":{},\"version\":\"{}\"}},",
+            "\"streams\":{{\"rate\":{},\"version\":\"{}\"}},",
             "\"tempo\":{{\"maxBpm\":{},\"minBpm\":{},\"minConfidence\":{},\"version\":\"{}\"}},",
+            "\"tonal\":{{\"version\":\"{}\"}},",
             "\"truePeak\":{{\"version\":\"{}\"}},",
             "\"waveform\":{{\"baseBucketMs\":{}}},",
             "\"zwicker\":{{\"version\":\"{}\"}}}}"
@@ -727,10 +749,13 @@ fn canonical_config() -> String {
         s.sample_rate,
         spectrogram::BANDS,
         spectrogram::ALGORITHM_VERSION,
+        streams::RATE,
+        streams::ALGORITHM_VERSION,
         tempo::MAX_BPM,
         tempo::MIN_BPM,
         tempo::MIN_CONFIDENCE,
         tempo::ALGORITHM_VERSION,
+        tonal::ALGORITHM_VERSION,
         truepeak::ALGORITHM_VERSION,
         BASE_BUCKET_MS,
         zwicker::ALGORITHM_VERSION
@@ -750,7 +775,7 @@ mod tests {
     #[test]
     fn the_configuration_is_json_with_every_analyzer() {
         let config: serde_json::Value = serde_json::from_str(&canonical_config()).unwrap();
-        assert_eq!(config.as_object().unwrap().len(), 12);
+        assert_eq!(config.as_object().unwrap().len(), 14);
         assert_eq!(config["zwicker"]["version"], "zwicker/1.0.0");
         assert_eq!(config["roughness"]["hop"], 8192);
     }

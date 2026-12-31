@@ -36,6 +36,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     "waveform": waveform,
                     "spectrogram": spectrogram,
                     "decomposition": parts,
+                    "lanes": library.lanes(&id, 800)?,
+                    "rhythm": library.rhythm(&id, None, false)?,
+                    "similarityMap": library.similarity_map(&id, 256)?,
                 }));
             }
             Err(e) => eprintln!("{}: {} ({})", path.display(), e, e.code()),
