@@ -18,7 +18,7 @@ const MATCHES = 5;
 /** What this track can answer now, and why the rest is missing. */
 export function Lenses({ track }: { track: TrackRecord }) {
   const r = readiness(track);
-  const analyzed = track.analysisState === "ready";
+  const analyzed = track.measured;
   const rows: [string, boolean, string][] = [
     [
       "Playback",

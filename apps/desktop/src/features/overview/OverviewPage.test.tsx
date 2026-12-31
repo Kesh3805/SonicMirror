@@ -25,6 +25,7 @@ const track = (id: string, over: Partial<TrackRecord> = {}): TrackRecord => ({
   analysisError: null,
   textureCoverage: "full",
   pulseAvailable: false,
+  measured: true,
   ...over,
 });
 

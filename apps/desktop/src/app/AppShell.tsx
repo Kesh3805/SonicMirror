@@ -99,7 +99,7 @@ function PlayingDisc() {
   const state = usePlayback();
   const tracks = useQuery({ queryKey: ["tracks"], queryFn: ipc.listTracks });
   const { track } = state;
-  const analyzed = tracks.data?.find((t) => t.id === track?.id)?.analysisState === "ready";
+  const analyzed = tracks.data?.find((t) => t.id === track?.id)?.measured ?? false;
   if (!track) return null;
   return (
     <OwnStage>

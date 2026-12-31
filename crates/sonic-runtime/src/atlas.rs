@@ -436,6 +436,7 @@ mod tests {
             analysis_error: None,
             texture_coverage: "full".into(),
             pulse_available: false,
+            measured: true,
         }
     }
 

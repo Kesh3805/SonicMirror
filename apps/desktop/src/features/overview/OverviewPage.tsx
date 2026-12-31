@@ -55,7 +55,7 @@ function Counts({ tracks }: { tracks: TrackRecord[] }) {
 /** One track, very large: what is playing, or the newest one measured. */
 function Lead({ tracks }: { tracks: TrackRecord[] }) {
   const playing = usePlayback().track?.id;
-  const measured = tracks.filter((t) => t.analysisState === "ready");
+  const measured = tracks.filter((t) => t.measured);
   const newest = measured.reduce<TrackRecord | undefined>(
     (best, t) => (!best || t.createdAtMs > best.createdAtMs ? t : best),
     undefined,

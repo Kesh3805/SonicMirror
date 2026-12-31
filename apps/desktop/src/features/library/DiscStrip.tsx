@@ -12,7 +12,7 @@ export function DiscStrip({ tracks }: { tracks: TrackRecord[] }) {
         <Disc
           key={t.id}
           trackId={t.id}
-          analyzed={t.analysisState === "ready"}
+          analyzed={t.measured}
           look={() => trackLook(t.id)}
         />
       ))}
