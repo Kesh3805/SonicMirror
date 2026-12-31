@@ -91,12 +91,16 @@ impl MonoResampler {
             sink(input);
             return;
         };
-        inner.pending.extend_from_slice(input);
-        while inner.pending.len() >= inner.resampler.input_frames_next() {
-            let needed = inner.resampler.input_frames_next();
-            let produced = inner.run(needed, None);
-            inner.pending.drain(..needed);
-            self.frames_out += emit(inner, produced, sink);
+        // In small pieces: taking a chunk moves everything still waiting, which
+        // would grow with the square of a long input.
+        for piece in input.chunks(CHUNK) {
+            inner.pending.extend_from_slice(piece);
+            while inner.pending.len() >= inner.resampler.input_frames_next() {
+                let needed = inner.resampler.input_frames_next();
+                let produced = inner.run(needed, None);
+                inner.pending.drain(..needed);
+                self.frames_out += emit(inner, produced, sink);
+            }
         }
     }
 
