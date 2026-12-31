@@ -38,10 +38,10 @@ export interface TrackRecord {
   textureCoverage: "none" | "preview" | "full";
   /** A steady pulse was found, so there is a tempo. */
   pulseAvailable: boolean;
-}
-
   /** It has full measurements, even while newer ones are being made. */
   measured: boolean;
+}
+
 /** The quick first pass: texture measured from a few excerpts only. */
 export interface TrackPreview {
   version: string;
@@ -89,6 +89,19 @@ export interface SpectrogramView {
   columns: number;
   bands: number;
   cells: number[];
+}
+
+export interface PartView {
+  waveform: WaveformView;
+  spectrogram: SpectrogramView;
+}
+
+/** A track split by median filtering: a derived estimate, not its stems. */
+export interface DecompositionView {
+  harmonic: PartView;
+  percussive: PartView;
+  residual: PartView;
+  algorithmVersion: string;
 }
 
 export interface ApplicationError {

@@ -50,6 +50,7 @@ pub fn run() {
             commands::analysis_get_features,
             commands::analysis_get_waveform,
             commands::analysis_get_spectrogram,
+            commands::analysis_decompose,
             commands::analysis_get_preview,
             commands::texture_search,
             commands::atlas_get_snapshot,
