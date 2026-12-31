@@ -162,3 +162,31 @@
   height: 72px;
   padding: 0;
 }
+
+.sm-player-band {
+  flex: none;
+}
+
+.sm-player-band-select,
+.sm-player-band-badge {
+  height: var(--sm-control);
+  font-size: var(--sm-type-label);
+}
+
+.sm-player-band-select {
+  max-width: 6.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--sm-muted);
+}
+
+/* Inverted, so filtered sound is never mistaken for the recording. */
+.sm-player-band-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sm-space-1);
+  padding-inline: var(--sm-space-2);
+  border: 0;
+  background: var(--sm-ink);
+  color: var(--sm-paper);
+}

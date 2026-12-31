@@ -3,7 +3,7 @@
 // between updates while audio is actually running (SAD §49).
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ipc, isApplicationError, isNativeRuntime, onPlaybackState } from "../../ipc/client";
-import type { PairOptions, Passage, PlaybackControl, PlaybackState } from "../../ipc/types";
+import type { Band, PairOptions, Passage, PlaybackControl, PlaybackState } from "../../ipc/types";
 
 export const IDLE: PlaybackState = {
   revision: 0,
@@ -15,6 +15,7 @@ export const IDLE: PlaybackState = {
   passage: null,
   looping: false,
   volume: 1,
+  band: "full",
   underruns: 0,
   error: null,
 };
@@ -138,6 +139,7 @@ export const player = {
   },
   clearPassage: () => control({ type: "setPassage", passage: null }),
   setLooping: (looping: boolean) => control({ type: "setLooping", looping }),
+  setBand: (band: Band) => control({ type: "setBand", band }),
   setVolume(volume: number) {
     accept({ ...snapshot.state, volume, positionMs: positionNow() });
     control({ type: "setVolume", volume });
