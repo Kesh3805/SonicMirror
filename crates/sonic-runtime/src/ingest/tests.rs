@@ -328,3 +328,43 @@ fn a_renamed_folder_keeps_its_tracks() {
     let path = ingest.inner.library.track(&before[0].0).unwrap().path;
     assert!(path.ends_with("new/a.wav"), "{}", path.display());
 }
+
+#[test]
+fn everything_is_searchable_by_texture_before_it_is_measured() {
+    let fx = Fixture::new("scout");
+    for (i, hz) in [220.0, 230.0, 1800.0, 1900.0].into_iter().enumerate() {
+        fx.tone(&format!("{i}.wav"), hz, 61.0);
+    }
+    fx.tone("short.wav", 440.0, 1.0);
+    let ingest = fx.start();
+    rescan(&ingest, &fx);
+    let library = Arc::clone(&ingest.inner.library);
+    // Hold analysis once every quick pass has landed, and look at what is there.
+    let heard = |t: &sonic_catalog::TrackRecord| t.title == "short" || t.texture_coverage != "none";
+    wait_until(&ingest, "quick pass", |_| {
+        let tracks = library.tracks().unwrap();
+        tracks.len() == 5 && tracks.iter().all(heard)
+    });
+    ingest.set_paused(true).unwrap();
+    wait_until(&ingest, "pause", |a| a.jobs.running == 0);
+    let tracks = library.tracks().unwrap();
+    if let Some(t) = tracks.iter().find(|t| t.texture_coverage == "preview") {
+        let preview = library.preview(&t.id).unwrap().unwrap();
+        assert_eq!(preview.windows.len(), 4);
+        assert!(library.analysis(&t.id).unwrap().is_none());
+    }
+    let first = tracks.iter().find(|t| t.title == "0").unwrap();
+    let search = library.texture_search(&first.id, 1).unwrap();
+    assert!(search.compared >= 3, "{search:?}");
+    assert_eq!(search.matches[0].title, "1");
+
+    ingest.set_paused(false).unwrap();
+    idle(&ingest);
+    for t in library.tracks().unwrap() {
+        assert_eq!(t.texture_coverage, "full", "{}", t.title);
+        assert_eq!(library.preview(&t.id).unwrap(), None);
+    }
+    let search = library.texture_search(&first.id, 1).unwrap();
+    assert_eq!((search.coverage.as_str(), search.compared), ("full", 4));
+    assert_eq!(search.matches[0].title, "1");
+}

@@ -6,9 +6,11 @@ pub mod comparison;
 pub mod ingest;
 pub mod library;
 pub mod scan;
+pub mod texture;
 
 pub use atlas::{AtlasNeighbour, AtlasSnapshot};
 pub use comparison::TrackComparison;
 pub use ingest::{Activity, Ingest};
 pub use library::{LibraryService, RuntimeError, SpectrogramView, WaveformView};
 pub use scan::AUDIO_EXTENSIONS;
+pub use texture::TextureSearch;

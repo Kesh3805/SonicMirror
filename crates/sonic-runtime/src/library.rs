@@ -11,7 +11,7 @@ use serde::Serialize;
 use sonic_catalog::artifacts::{ArtifactKind, ArtifactStore};
 use sonic_catalog::{
     Catalog, CatalogError, Claim, CollectionSummary, FileFacts, Finished, Job, MembershipChange,
-    NewAnalysis, NewAtlasSnapshot, Outcome, Seen, StoredAnalysis, TrackRecord,
+    NewAnalysis, NewAtlasSnapshot, Outcome, Seen, StoredAnalysis, StoredScout, TrackRecord,
 };
 use sonic_core::analysis::{self, AnalysisError, ENGINE_VERSION, FEATURE_SCHEMA_VERSION};
 use sonic_core::domain::{ContentDigest, cache_key};
@@ -20,7 +20,11 @@ use sonic_core::dsp::spectrogram::{self, Spectrogram};
 use sonic_core::dsp::waveform::{BASE_BUCKET_MS, WaveformEnvelope};
 use sonic_core::media::MediaError;
 
+use sonic_core::scout::scout;
+use sonic_core::similarity::vector::texture_vector;
+
 use crate::scan::{inspect, open_stream, stamp};
+use crate::texture::{self, TextureSearch};
 
 /// Most buckets a single waveform request may return.
 pub const MAX_WAVEFORM_BUCKETS: usize = 8192;
@@ -245,6 +249,20 @@ impl LibraryService {
             .complete_job(job, &facts, &Finished::New(&new))?)
     }
 
+    /// Sample the file of a waiting job so it can be searched by texture before
+    /// its turn comes. Whatever goes wrong here is left for the full analysis
+    /// to report.
+    pub(crate) fn run_scout(&self, job: &Job, cancelled: &AtomicBool) -> Result<()> {
+        if stamp(&job.path)? != (job.size_bytes, job.modified_at_ms) {
+            return Err(RuntimeError::Changed);
+        }
+        if let Some(heard) = scout(&mut open_stream(&job.path)?, cancelled)? {
+            let searchable = texture_vector(&heard.features).is_ok();
+            self.catalog().save_scout(job, &heard, searchable)?;
+        }
+        Ok(())
+    }
+
     /// An earlier run for this cache key whose artifacts are all still there,
     /// and the duration it measured.
     fn measured_before(&self, key: &str) -> Result<Option<(String, u64)>> {
@@ -286,6 +304,28 @@ impl LibraryService {
     /// Fails on a catalog error.
     pub fn analysis(&self, track_id: &str) -> Result<Option<StoredAnalysis>> {
         Ok(self.catalog().analysis_for_track(track_id)?)
+    }
+
+    /// What the quick first pass heard, for a track not analyzed yet.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a catalog error.
+    pub fn preview(&self, track_id: &str) -> Result<Option<StoredScout>> {
+        Ok(self.catalog().scout_for_track(track_id)?)
+    }
+
+    /// The `k` tracks closest in texture, among all heard so far.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the track does not exist.
+    pub fn texture_search(&self, track_id: &str, k: usize) -> Result<TextureSearch> {
+        let (track, rows) = {
+            let catalog = self.catalog();
+            (catalog.track(track_id)?, catalog.texture_rows()?)
+        };
+        Ok(texture::search(&track, &rows, k.min(MAX_NEIGHBOURS)))
     }
 
     /// Envelope buckets for the whole track at roughly `target_buckets`

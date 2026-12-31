@@ -28,7 +28,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(folder) = args.next() {
         ingest.add_folder(&folder)?;
     }
-    let (mut listed, mut scanned) = (false, false);
+    let (mut listed, mut scanned, mut searchable) = (false, false, false);
     loop {
         let a = ingest.activity()?;
         let elapsed = start.elapsed().as_secs_f64();
@@ -39,6 +39,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let (false, None, Some(report)) = (scanned, &a.scan, &a.last_scan) {
             scanned = true;
             println!("{elapsed:7.2} s  scan ended: {report:?}");
+        }
+        if scanned && !searchable && a.jobs.unscouted == 0 {
+            // The last few passes may still be running after the last is claimed.
+            let heard = library.tracks()?;
+            let by = |c: &str| heard.iter().filter(|t| t.texture_coverage == c).count();
+            if by("none") == 0 {
+                searchable = true;
+                println!(
+                    "{elapsed:7.2} s  all searchable by texture: {} previewed, {} measured in full",
+                    by("preview"),
+                    by("full")
+                );
+                let asked = Instant::now();
+                let found = library.texture_search(&heard[0].id, 10)?;
+                println!(
+                    "           one search over {} tracks took {:.1} ms",
+                    found.compared,
+                    asked.elapsed().as_secs_f64() * 1000.0
+                );
+            }
         }
         if a.scan.is_none() && a.jobs.queued + a.jobs.running == 0 && (scanned || elapsed > 1.0) {
             println!("{elapsed:7.2} s  idle: {:?}", a.jobs);
