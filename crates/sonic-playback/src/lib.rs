@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! commands ─► actor thread ─► Feeder ─► lock-free ring ─► Mixer ─► device
-//!                 ▲          decode, stereo,             fades, volume
+//!                 ▲          decode, stereo,             fades, band, volume
 //!                 └──────────── atomics: position, end, underruns ◄──┘
 //! ```
 //!
@@ -15,6 +15,7 @@ mod control;
 mod device;
 mod feeder;
 mod mixer;
+mod monitor;
 mod ring;
 mod state;
 
@@ -24,6 +25,7 @@ pub use control::{Control, PairOptions};
 pub use device::DeviceOutput;
 pub use feeder::{Feeder, Passage, deck};
 pub use mixer::Mixer;
+pub use monitor::{Band, CROSSOVERS_HZ};
 pub use ring::{BLOCK_FRAMES, Frame, Shared};
 pub use state::{
     ErrorInfo, Pair, PairState, PassageMs, PlaybackError, PlaybackState, Side, Status, Track,
