@@ -15,9 +15,11 @@ use crate::ring::{Block, Frame, Shared};
 const FADE_SECONDS: f32 = 0.005;
 /// Time for the volume to travel its full range.
 const VOLUME_SECONDS: f32 = 0.02;
-/// Blocks that must be queued before audio starts or resumes, so it does not
-/// begin on a buffer that is about to run dry (21 ms at 48 kHz).
-const PRIME_BLOCKS: usize = 4;
+/// Blocks that must be queued before audio starts or resumes (85 ms at 48 kHz).
+/// The decode thread queues this many in one go, so waiting for them costs
+/// little, while starting on less can run dry if that thread loses its core
+/// right after a start.
+const PRIME_BLOCKS: usize = 16;
 
 /// What the control side asks for, read once per callback.
 #[derive(Clone, Copy)]
