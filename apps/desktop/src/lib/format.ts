@@ -1,4 +1,4 @@
-// Display formatting rules (PDS §14, amended by the Redesign Brief §3.3 / A9).
+// Display formatting rules.
 // Unknown values render as an em dash; NaN is never displayed. Numbers use a
 // typographic minus (U+2212), fixed decimals per metric for tabular alignment,
 // and thin-space (U+2009) digit grouping.

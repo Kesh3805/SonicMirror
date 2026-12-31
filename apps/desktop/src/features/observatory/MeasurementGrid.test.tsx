@@ -62,7 +62,7 @@ describe("MeasurementGrid", () => {
   it("labels tempo as an estimate with its confidence", () => {
     render(<MeasurementGrid features={features} />);
     expect(screen.getByText("120")).toBeInTheDocument();
-    expect(screen.getByText("est. · confidence 0.82")).toBeInTheDocument();
+    expect(screen.getByText("est., confidence 0.82")).toBeInTheDocument();
   });
 
   it("shows unavailable measurements with a reason, never a zero", () => {
@@ -88,9 +88,9 @@ describe("MeasurementGrid", () => {
   it("heads each group with honest counts of the features present", () => {
     render(<MeasurementGrid features={features} />);
     const levels = screen.getByRole("region", { name: "Levels" });
-    expect(within(levels).getByText("1 measured · 1 unavailable")).toBeInTheDocument();
+    expect(within(levels).getByText("1 measured, 1 unavailable")).toBeInTheDocument();
     const rhythm = screen.getByRole("region", { name: "Rhythm" });
-    expect(within(rhythm).getByText("1 measured · 0 unavailable")).toBeInTheDocument();
+    expect(within(rhythm).getByText("1 measured, 0 unavailable")).toBeInTheDocument();
   });
 
   it("shows vector features as a coefficient count with every value on request", () => {
