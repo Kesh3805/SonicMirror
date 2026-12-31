@@ -76,7 +76,7 @@ describe("SimilarTexture", () => {
     });
     const items = await screen.findAllByRole("listitem");
     expect(items[0]).not.toHaveTextContent("preview");
-    expect(within(items[1]!).getByText(/· preview$/)).toBeInTheDocument();
+    expect(within(items[1]!).getByText(/, preview$/)).toBeInTheDocument();
     expect(screen.getByText(/may change once they are analyzed/)).toBeInTheDocument();
   });
 

@@ -8,6 +8,8 @@ import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { formatCount, formatDuration } from "../../lib/format";
 import { readiness } from "../../lib/readiness";
 import { dominantGroup, formatDistance } from "../atlas/neighbours";
+import { Disc } from "../../visualizations/disc/Disc";
+import { trackLook } from "../playback/PlayableDisc";
 import { MeasurementGrid } from "./MeasurementGrid";
 import "./lenses.css";
 
@@ -62,8 +64,8 @@ export function Preview({ preview }: { preview: TrackPreview }) {
         Preview
       </h2>
       <p>
-        Heard so far: <span className="sm-data">{formatCount(heard / 1000)}</span> seconds, at{" "}
-        <span className="sm-data">
+        Heard so far: <span>{formatCount(heard / 1000)}</span> seconds, at{" "}
+        <span>
           {preview.windows
             .map((w) => `${formatDuration(w.startMs)}–${formatDuration(w.endMs)}`)
             .join(", ")}
@@ -107,17 +109,22 @@ export function SimilarTexture({ track }: { track: TrackRecord }) {
               const group = dominantGroup(m.contributions);
               return (
                 <li key={m.trackId}>
+                  <Disc
+                    trackId={m.trackId}
+                    analyzed={m.coverage === "full"}
+                    look={() => trackLook(m.trackId)}
+                  />
+                  <span className="sm-similar-distance" aria-label={`distance ${formatDistance(m.distance)}`}>
+                    {formatDistance(m.distance)}
+                  </span>
                   <Link to={`/tracks/${m.trackId}`}>
                     <span className="sm-similar-title">{m.title}</span>
                     <span className="sm-similar-meta">
-                      {m.artist && `${m.artist} · `}
+                      {m.artist && `${m.artist}, `}
                       {group ? `differs most in ${group.label.toLowerCase()}` : "identical texture"}
-                      {m.coverage === "preview" && " · preview"}
+                      {m.coverage === "preview" && ", preview"}
                     </span>
                   </Link>
-                  <span className="sm-data" aria-label={`distance ${formatDistance(m.distance)}`}>
-                    {formatDistance(m.distance)}
-                  </span>
                 </li>
               );
             })}

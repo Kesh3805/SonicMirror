@@ -1,74 +1,82 @@
 .sm-lenses {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sm-space-2) var(--sm-space-6);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sm-space-4) var(--sm-space-6);
   margin: 0;
-  font-size: var(--sm-type-label);
 }
 
 .sm-lenses dt {
   color: var(--sm-muted);
+  font-size: var(--sm-type-label);
 }
 
 .sm-lenses dd {
   margin: 0;
+  font-weight: var(--sm-weight-bold);
 }
 
 .sm-lenses [data-ready="false"] dd {
+  font-weight: var(--sm-weight-regular);
   color: var(--sm-muted);
 }
 
-.sm-preview {
+.sm-preview,
+.sm-similar {
   display: flex;
   flex-direction: column;
-  gap: var(--sm-space-4);
+  gap: var(--sm-space-5);
 }
 
 .sm-preview > p {
   max-width: 68ch;
-  font-size: var(--sm-type-small);
-}
-
-.sm-similar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sm-space-2);
-  max-width: 720px;
 }
 
 .sm-similar ol {
-  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sm-space-4);
   margin: 0;
   padding: 0;
-  border-top: var(--sm-line) solid var(--sm-rule);
+  list-style: none;
 }
 
 .sm-similar li {
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sm-space-3);
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
-  font-size: var(--sm-type-num);
+  flex-direction: column;
+  gap: var(--sm-space-1);
+  min-width: 0;
+}
+
+.sm-similar li > .sm-disc {
+  margin-bottom: var(--sm-space-2);
 }
 
 .sm-similar a {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  min-height: 44px;
-  color: var(--sm-ink);
-  text-decoration: none;
 }
 
-.sm-similar a:hover .sm-similar-title {
-  text-decoration: underline;
+.sm-similar a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--sm-radius-panel);
+}
+
+.sm-similar a:focus-visible {
+  outline: none;
+}
+
+.sm-similar a:focus-visible::after {
+  outline: var(--sm-focus-width) solid var(--sm-focus);
 }
 
 .sm-similar-title {
+  font-size: var(--sm-type-subhead);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-weight: var(--sm-weight-bold);
   overflow-wrap: anywhere;
 }
 
@@ -76,4 +84,12 @@
 .sm-similar-note {
   font-size: var(--sm-type-label);
   color: var(--sm-muted);
+}
+
+.sm-similar-distance {
+  font-weight: var(--sm-weight-bold);
+}
+
+.sm-similar-note {
+  max-width: 80ch;
 }

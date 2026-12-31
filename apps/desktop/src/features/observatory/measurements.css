@@ -1,88 +1,72 @@
+/* Groups run down the page: name and count at the left, values at the right. */
 .sm-measurements {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sm-space-8);
-}
-
-.sm-measure-group {
   container: measure / inline-size;
   display: flex;
   flex-direction: column;
+  gap: var(--sm-space-12);
 }
 
-.sm-measure-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sm-space-3);
-  padding-bottom: var(--sm-space-2);
-  border-bottom: var(--sm-line) solid var(--sm-rule);
-}
-
-/* Hero: the group's headline number. */
-.sm-metric-hero .sm-metric {
-  padding: var(--sm-space-4) 0 var(--sm-space-5);
-  border-bottom: var(--sm-line) solid var(--sm-rule);
-}
-
-.sm-metric-hero .sm-metric-value {
-  font-size: var(--sm-type-num-hero);
-  line-height: var(--sm-leading-num);
-  letter-spacing: -0.02em;
-}
-
-.sm-metric-hero .sm-metric-unit {
-  font-size: 0.5em;
-  letter-spacing: 0;
-}
-
-/* Secondary cells: a 1px-gap spec grid, no boxed cards. Rules are drawn per
-   cell so an incomplete last row leaves paper, not a filled block. */
-.sm-metric-grid {
+.sm-measure-group {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sm-line);
-  padding: var(--sm-line);
+  gap: var(--sm-space-5) var(--sm-space-10);
 }
 
-@container measure (min-width: 640px) {
-  .sm-metric-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@container measure (min-width: 760px) {
+  .sm-measure-group {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+
+  .sm-measure-group > :not(.sm-measure-head) {
+    grid-column: 2;
   }
 }
 
-.sm-metric-grid .sm-metric {
-  padding: var(--sm-space-4);
-  background: var(--sm-canvas);
-  box-shadow: 0 0 0 var(--sm-line) var(--sm-rule);
+.sm-measure-count {
+  margin-top: var(--sm-space-1);
+  font-size: var(--sm-type-label);
+  color: var(--sm-muted);
+}
+
+.sm-metric-hero .sm-metric-value {
+  font-size: 88px;
+  line-height: 0.95;
+  letter-spacing: var(--sm-tracking-display);
+}
+
+.sm-metric-hero .sm-metric-unit {
+  font-size: 0.3em;
+  letter-spacing: -0.01em;
+}
+
+.sm-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--sm-space-6);
 }
 
 .sm-metric {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--sm-space-2);
+  gap: 2px;
   min-width: 0;
 }
 
 .sm-metric-label {
-  font-size: var(--sm-type-annotation);
-  font-weight: var(--sm-weight-medium);
-  letter-spacing: var(--sm-tracking-label);
-  text-transform: uppercase;
   color: var(--sm-muted);
 }
 
 .sm-metric-value {
   font-size: var(--sm-type-num-lg);
-  line-height: 1.1;
-  color: var(--sm-ink);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-weight: var(--sm-weight-bold);
   white-space: nowrap;
 }
 
 .sm-metric-unit {
-  font-size: 0.6em;
-  color: var(--sm-muted);
+  font-size: 0.55em;
+  letter-spacing: 0;
 }
 
 .sm-metric-dash {
@@ -90,29 +74,23 @@
 }
 
 .sm-metric-unavailable {
-  font-size: var(--sm-type-small);
-  color: var(--sm-ink);
+  font-weight: var(--sm-weight-bold);
 }
 
-.sm-metric-reason {
+.sm-metric-reason,
+.sm-metric-qualifier,
+.sm-metric-method,
+.sm-metric-method-body,
+.sm-refscale-note,
+.sm-refscale-labels span,
+.sm-vector-table {
   font-size: var(--sm-type-label);
   color: var(--sm-muted);
 }
 
-.sm-metric-qualifier {
-  font-size: var(--sm-type-num-sm);
-  color: var(--sm-muted);
-}
-
 .sm-metric-gloss {
-  max-width: 52ch;
-  font-size: var(--sm-type-small);
-  color: var(--sm-muted);
-}
-
-.sm-metric-method {
-  font-size: var(--sm-type-num-sm);
-  min-height: 24px;
+  max-width: 56ch;
+  margin-top: var(--sm-space-2);
 }
 
 .sm-metric-method-body {
@@ -120,78 +98,59 @@
   flex-direction: column;
   gap: var(--sm-space-1);
   max-width: 60ch;
-  font-size: var(--sm-type-label);
-  color: var(--sm-muted);
 }
 
-.sm-metric-method-body .sm-data {
-  font-size: var(--sm-type-num-sm);
-}
-
-/* Reference scale under the loudness hero. */
+/* Reference scale under the loudness value. */
 .sm-refscale {
-  width: min(100%, 420px);
-  margin-top: var(--sm-space-2);
+  width: min(100%, 520px);
+  margin-top: var(--sm-space-4);
 }
 
 .sm-refscale-track {
   position: relative;
-  height: 9px;
-  border-bottom: var(--sm-line) solid var(--sm-rule-strong);
+  height: 14px;
+  border-radius: var(--sm-radius-round);
+  background: var(--sm-inset);
 }
 
 .sm-refscale-ref {
   position: absolute;
+  top: 0;
   bottom: 0;
-  width: 1px;
-  height: 5px;
+  width: 2px;
+  margin-left: -1px;
   background: var(--sm-rule-strong);
 }
 
 .sm-refscale-value {
   position: absolute;
-  bottom: -1px;
-  width: 2px;
-  height: 9px;
-  margin-left: -1px;
+  top: -5px;
+  bottom: -5px;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
   background: var(--sm-ink);
 }
 
 .sm-refscale-labels {
   position: relative;
-  height: 16px;
+  height: 24px;
 }
 
 .sm-refscale-labels span {
   position: absolute;
-  top: 3px;
+  top: var(--sm-space-1);
   transform: translateX(-50%);
-  font-family: var(--sm-font-data);
-  font-size: var(--sm-type-num-sm);
-  color: var(--sm-muted);
   white-space: nowrap;
-}
-
-.sm-refscale-note {
-  font-size: var(--sm-type-num-sm);
-  color: var(--sm-muted);
-}
-
-@container measure (max-width: 259px) {
-  .sm-refscale {
-    display: none;
-  }
 }
 
 .sm-vector-table {
   border-collapse: collapse;
-  font-size: var(--sm-type-num-sm);
 }
 
 .sm-vector-table th {
   padding-right: var(--sm-space-3);
   font-weight: var(--sm-weight-regular);
-  color: var(--sm-muted);
   text-align: left;
 }
 

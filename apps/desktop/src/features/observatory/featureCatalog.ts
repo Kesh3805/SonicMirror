@@ -19,7 +19,7 @@ export interface FeatureInfo {
   group: FeatureGroup;
   format: FeatureFormat;
   explanation: string;
-  /** The group's single hero value (Redesign brief §4.4). Technical has none. */
+  /** The group's single hero value. Technical has none. */
   hero?: true;
 }
 

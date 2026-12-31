@@ -16,7 +16,7 @@ import { FEATURE_CATALOG, GROUP_ORDER, UNAVAILABLE_REASONS, type FeatureInfo } f
 import { ReferenceScale } from "./ReferenceScale";
 import "./measurements.css";
 
-function display(feature: AudioFeature, info: FeatureInfo): { value: string; unit: string } {
+export function display(feature: AudioFeature, info: FeatureInfo): { value: string; unit: string } {
   if (feature.status === "valid" && Array.isArray(feature.value) && info.format === "vector") {
     return { value: String(feature.value.length), unit: "coefficients" };
   }
@@ -49,7 +49,7 @@ function display(feature: AudioFeature, info: FeatureInfo): { value: string; uni
 /** Every component of a vector feature, so nothing is summarized away. */
 function VectorTable({ values }: { values: number[] }) {
   return (
-    <table className="sm-vector-table sm-data">
+    <table className="sm-vector-table">
       <tbody>
         {values.map((v, i) => (
           <tr key={i}>
@@ -67,6 +67,11 @@ function firstSentence(text: string): string {
   return end === -1 ? text : text.slice(0, end + 1);
 }
 
+/** Why a measurement has no value. */
+export const reasonFor = (feature: AudioFeature) =>
+  UNAVAILABLE_REASONS[feature.diagnosticCode ?? ""] ??
+  (feature.status === "failed" ? "The measurement failed." : "Not measurable for this recording.");
+
 function Measurement({
   feature,
   info,
@@ -80,16 +85,14 @@ function Measurement({
   const methodId = useId();
   const valid = feature.status === "valid";
   const { value, unit } = display(feature, info);
-  const reason =
-    UNAVAILABLE_REASONS[feature.diagnosticCode ?? ""] ??
-    (feature.status === "failed" ? "The measurement failed." : "Not measurable for this recording.");
+  const reason = reasonFor(feature);
 
   return (
     <div className="sm-metric" data-status={feature.status} data-hero={hero || undefined}>
       <p className="sm-metric-label">{info.label}</p>
 
       {valid ? (
-        <p className="sm-metric-value sm-data">
+        <p className="sm-metric-value">
           {value}
           {unit && (
             <span className="sm-metric-unit">
@@ -100,7 +103,7 @@ function Measurement({
         </p>
       ) : (
         <>
-          <p className="sm-metric-value sm-metric-dash sm-data" aria-hidden="true">
+          <p className="sm-metric-value sm-metric-dash" aria-hidden="true">
             {UNKNOWN}
           </p>
           <p className="sm-metric-unavailable">Not available</p>
@@ -109,9 +112,9 @@ function Measurement({
       )}
 
       {valid && info.format === "bpm" && (
-        <p className="sm-metric-qualifier sm-data">
+        <p className="sm-metric-qualifier">
           est.
-          {feature.confidence !== undefined && ` · confidence ${formatConfidence(feature.confidence)}`}
+          {feature.confidence !== undefined && `, confidence ${formatConfidence(feature.confidence)}`}
         </p>
       )}
 
@@ -123,7 +126,7 @@ function Measurement({
 
       <button
         type="button"
-        className="sm-text-button sm-metric-method sm-data"
+        className="sm-text-button sm-metric-method"
         aria-expanded={open}
         aria-controls={open ? methodId : undefined}
         aria-label={`Method for ${info.label}`}
@@ -135,7 +138,7 @@ function Measurement({
         <div id={methodId} className="sm-metric-method-body">
           <p>{info.explanation}</p>
           {valid && Array.isArray(feature.value) && <VectorTable values={feature.value} />}
-          <p className="sm-data">algorithm {feature.algorithmVersion}</p>
+          <p>algorithm {feature.algorithmVersion}</p>
         </div>
       )}
     </div>
@@ -148,13 +151,10 @@ function groupCountLabel(features: AudioFeature[]): string {
   const failed = features.filter((f) => f.status === "failed").length;
   const parts = [`${valid} measured`, `${unavailable} unavailable`];
   if (failed > 0) parts.push(`${failed} failed`);
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
-/**
- * Measurement groups (Redesign brief §4.4): a serif-italic head, honest counts,
- * one hero value where the group has one, and a 1px-gap grid of the rest.
- */
+/** Measurements by group: how many there are, the main one large, then the rest. */
 export function MeasurementGrid({ features }: { features: AudioFeature[] }) {
   const known = features.filter((f) => f.key in FEATURE_CATALOG);
   return (
@@ -170,7 +170,7 @@ export function MeasurementGrid({ features }: { features: AudioFeature[] }) {
               <h3 id={`group-${group}`} className="sm-section-title">
                 {group}
               </h3>
-              <p className="sm-kicker-data">{groupCountLabel(items)}</p>
+              <p className="sm-measure-count">{groupCountLabel(items)}</p>
             </header>
             {hero && (
               <div className="sm-metric-hero">
