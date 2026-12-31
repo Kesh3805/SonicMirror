@@ -19,6 +19,11 @@ All notable changes to this project are documented here. The format follows
   and lowered further if a true peak would pass −1 dBTP. Sample peak, true peak and the
   loudness of the file's own channels are listed separately. A blind trial hides which
   recording is which, from the interface too, until you have chosen. See ADR-018.
+- Align and subtract in Compare: lines up two versions of a recording by one delay, gain and
+  polarity, tests the fit on seconds it was not fitted to, and shows the evidence. Where it
+  holds, the level difference and the subtraction residual are drawn over time and frequency,
+  with their coverage stated; two different performances are refused with a reason. A constant
+  speed difference is corrected only when allowed. See ADR-019.
 - Quick first pass: every imported track is sampled in four short excerpts before any is
   analyzed in full, so a new library can be searched by texture early. The Observatory names
   the excerpts, keeps the values apart from full measurements, lists tracks with similar

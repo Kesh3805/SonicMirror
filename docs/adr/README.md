@@ -19,5 +19,6 @@ a change of direction is a new ADR that supersedes the old one.
 | [016](0016-native-playback.md) | Native playback on cpal in its own crate | Accepted |
 | [017](0017-quick-first-pass.md) | Quick first pass and per-lens readiness | Accepted |
 | [018](0018-paired-playback.md) | Paired playback and loudness matching | Accepted |
+| [019](0019-alignment.md) | Alignment evidence and gated subtraction | Accepted |
 
 ADRs 008, 011, 012, 014 and 015 from the PRD are pending.
