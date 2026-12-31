@@ -1,6 +1,6 @@
-/* Comparison (PDS §10). A and B are told apart by solid versus dashed marks
-   and their letters, never by colour alone. Four columns are kept at every
-   width; labels wrap instead of the page scrolling sideways. */
+/* A and B are told apart by side and by letter, a filled one and a hollow one,
+   never by colour. Four columns are kept at every width; labels wrap instead of
+   the page scrolling sideways. */
 
 .sm-compare-page {
   gap: var(--sm-space-6);
@@ -8,36 +8,36 @@
 
 .sm-compare-sides {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sm-space-4);
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 36vw, 560px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sm-space-6);
 }
 
 .sm-compare-side {
   display: flex;
+  flex-direction: column;
   gap: var(--sm-space-4);
   min-width: 0;
-  padding: var(--sm-space-4);
-  border: var(--sm-line) solid var(--sm-rule);
-  background: var(--sm-raised);
 }
 
 .sm-compare-badge {
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  font-size: var(--sm-type-num-lg);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 26px;
+  font-weight: var(--sm-weight-bold);
 }
 
 .sm-compare-badge[data-side="A"] {
-  background: var(--sm-compare-a);
+  background: var(--sm-ink);
   color: var(--sm-paper);
 }
 
 .sm-compare-badge[data-side="B"] {
-  border: 2px dashed var(--sm-compare-b);
-  color: var(--sm-compare-b);
+  border: 3px solid var(--sm-ink);
 }
 
 .sm-compare-side-body {
@@ -48,11 +48,68 @@
 }
 
 .sm-compare-side-title {
-  font-family: var(--sm-font-display);
-  font-size: var(--sm-type-headline);
-  font-weight: var(--sm-weight-regular);
-  line-height: 1.15;
+  font-size: clamp(32px, 3.6vw, 56px);
+  line-height: 1;
+  letter-spacing: var(--sm-tracking-display);
+  font-weight: var(--sm-weight-bold);
+  text-wrap: balance;
   overflow-wrap: anywhere;
+}
+
+/* A's words end at the disc and B's begin there. */
+.sm-compare-side:first-child {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.sm-compare-side:first-child .sm-compare-side-actions {
+  justify-content: flex-end;
+}
+
+.sm-compare-disc {
+  position: relative;
+  aspect-ratio: 1;
+  margin-block: var(--sm-space-5);
+}
+
+.sm-compare-disc .sm-disc {
+  position: absolute;
+  inset: 0;
+}
+
+.sm-compare-axis {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  font-size: var(--sm-type-label);
+  color: var(--sm-muted);
+}
+
+.sm-compare-axis[data-end="start"] {
+  bottom: 100%;
+}
+
+.sm-compare-axis[data-end="end"] {
+  top: 100%;
+}
+
+.sm-compare-hub {
+  position: absolute;
+  inset: 40%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--sm-type-label);
+  line-height: 1.1;
+  color: var(--sm-muted);
+}
+
+.sm-compare-hub strong {
+  font-size: var(--sm-type-num-lg);
+  letter-spacing: -0.03em;
+  font-weight: var(--sm-weight-bold);
+  color: var(--sm-ink);
 }
 
 .sm-compare-side-actions {
@@ -69,7 +126,6 @@
 }
 
 .sm-compare-reason {
-  font-family: var(--sm-font-ui);
 }
 
 span.sm-compare-reason {
@@ -87,14 +143,13 @@ span.sm-compare-reason {
   flex-direction: column;
   gap: var(--sm-space-3);
   padding-bottom: var(--sm-space-6);
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
 }
 
 .sm-compare-section-title {
-  font-family: var(--sm-font-display);
-  font-style: italic;
   font-size: var(--sm-type-section);
-  font-weight: var(--sm-weight-regular);
+  line-height: var(--sm-leading-heading);
+  letter-spacing: var(--sm-tracking-headline);
+  font-weight: var(--sm-weight-bold);
 }
 
 .sm-compare-distance-value {
@@ -104,8 +159,11 @@ span.sm-compare-reason {
   gap: var(--sm-space-3);
 }
 
-.sm-compare-distance-value .sm-data {
+.sm-compare-distance-value > :first-child {
   font-size: var(--sm-type-num-hero);
+  line-height: 1;
+  letter-spacing: var(--sm-tracking-display);
+  font-weight: var(--sm-weight-bold);
 }
 
 .sm-compare-shares {
@@ -126,19 +184,20 @@ span.sm-compare-reason {
 }
 
 .sm-compare-share-track {
-  height: 8px;
-  background: var(--sm-rule-quiet);
+  height: 14px;
+  border-radius: var(--sm-radius-round);
+  background: var(--sm-inset);
 }
 
 .sm-compare-share-bar {
   display: block;
   height: 100%;
+  border-radius: var(--sm-radius-round);
   background: var(--sm-ink);
 }
 
 .sm-compare-share-value {
   text-align: right;
-  font-size: var(--sm-type-num);
 }
 
 .sm-compare-limits {
@@ -159,20 +218,15 @@ span.sm-compare-reason {
 .sm-compare-table th,
 .sm-compare-table td {
   padding: var(--sm-space-2) var(--sm-space-3);
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
   text-align: left;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
 
 .sm-compare-table thead th {
-  font-family: var(--sm-font-label);
-  font-size: var(--sm-type-annotation);
-  font-weight: var(--sm-weight-medium);
-  letter-spacing: var(--sm-tracking-label);
-  text-transform: uppercase;
+  font-size: var(--sm-type-label);
+  font-weight: var(--sm-weight-regular);
   color: var(--sm-muted);
-  border-bottom-color: var(--sm-rule);
 }
 
 /* A and B stay named while a long table scrolls. */
@@ -181,8 +235,10 @@ span.sm-compare-reason {
   top: 0;
   z-index: var(--sm-z-sticky);
   background: var(--sm-paper);
-  /* Collapsed borders do not travel with a sticky cell. */
-  box-shadow: inset 0 calc(var(--sm-line) * -1) 0 var(--sm-rule);
+}
+
+.sm-compare-table td.sm-compare-num:nth-child(4) {
+  font-weight: var(--sm-weight-bold);
 }
 
 .sm-compare-table tbody th {
@@ -191,19 +247,17 @@ span.sm-compare-reason {
 
 .sm-compare-table .sm-compare-num {
   text-align: right;
-  font-size: var(--sm-type-num);
 }
 
 .sm-compare-table thead .sm-compare-num {
-  font-size: var(--sm-type-annotation);
+  font-size: var(--sm-type-label);
 }
 
-.sm-compare-group th {
+.sm-compare-table .sm-compare-group th {
+  font-weight: var(--sm-weight-bold);
   padding-top: var(--sm-space-6);
-  font-family: var(--sm-font-display);
-  font-style: italic;
-  font-size: var(--sm-type-subhead);
-  border-bottom-color: var(--sm-rule);
+  font-size: 24px;
+  letter-spacing: var(--sm-tracking-headline);
 }
 
 .sm-compare-vector td {
@@ -239,7 +293,6 @@ span.sm-compare-reason {
   min-height: 44px;
   padding: var(--sm-space-2) var(--sm-space-2);
   border: 0;
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
   background: none;
   color: var(--sm-ink);
   font: inherit;
@@ -268,12 +321,16 @@ span.sm-compare-reason {
 }
 
 /* Listening to the pair. */
+.sm-listen > .sm-lane,
+.sm-listen > :has(> .sm-lane) {
+  margin-top: var(--sm-space-3);
+}
+
 .sm-listen {
   display: flex;
   flex-direction: column;
   gap: var(--sm-space-3);
   padding-bottom: var(--sm-space-6);
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
 }
 
 .sm-listen-controls,
@@ -291,11 +348,6 @@ span.sm-compare-reason {
 
 .sm-listen-match {
   min-height: var(--sm-control);
-}
-
-.sm-listen-switch [aria-pressed="true"] {
-  background: var(--sm-selected);
-  box-shadow: inset 0 calc(var(--sm-mark) * -1) 0 var(--sm-ink);
 }
 
 .sm-listen-caption {
