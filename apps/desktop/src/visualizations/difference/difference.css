@@ -10,7 +10,8 @@
 
 .sm-difference-ruler {
   width: 200px;
-  height: 8px;
+  height: 14px;
+  border-radius: var(--sm-radius-round);
   border: var(--sm-line) solid var(--sm-rule);
 }
 

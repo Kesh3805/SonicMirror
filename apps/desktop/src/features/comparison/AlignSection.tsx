@@ -145,7 +145,7 @@ function Diagnostics({ a, residualDb }: { a: SignalAlignment; residualDb: number
         {rows.map(([name, value]) => (
           <tr key={name}>
             <th scope="row">{name}</th>
-            <td className="sm-compare-num sm-data">{value}</td>
+            <td className="sm-compare-num">{value}</td>
           </tr>
         ))}
       </tbody>
