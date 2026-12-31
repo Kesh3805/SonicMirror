@@ -118,6 +118,25 @@ describe("PlaybackStrip", () => {
     expect(control).toHaveBeenLastCalledWith({ type: "setBand", band: "full" });
   });
 
+  it("mutes and returns to the volume from before", () => {
+    show(<PlaybackStrip />);
+    act(() => accept({ ...loaded, volume: 0.4 }));
+    const mute = screen.getByRole("button", { name: "Mute" });
+    expect(mute).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(mute);
+    expect(control).toHaveBeenLastCalledWith({ type: "setVolume", volume: 0 });
+    expect(mute).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(mute);
+    expect(control).toHaveBeenLastCalledWith({ type: "setVolume", volume: 0.4 });
+  });
+
+  it("says that a file is still being opened", () => {
+    show(<PlaybackStrip />);
+    act(() => accept({ ...loaded, status: "loading" }));
+    expect(screen.getByText("Opening…")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Opening Drone Study");
+  });
+
   it("names and clears a passage", () => {
     act(() =>
       accept({ ...loaded, passage: { startMs: 60_000, endMs: 62_500 }, looping: true }),

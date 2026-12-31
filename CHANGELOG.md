@@ -49,8 +49,9 @@ All notable changes to this project are documented here. The format follows
   earlier build show album artist and order after their folder is imported again.
 - Native playback: play a track from the Library, Observatory, Atlas inspector or Compare.
   In the Observatory, click the waveform or spectrogram to play from that point, or drag
-  across the waveform to loop a passage (Enter, `[` and `]` from the keyboard). The strip
-  has play/pause (Space), stop, seek, loop and volume. Playback runs on its own native
+  across the waveform to loop a passage (Enter, `[` and `]` from the keyboard). The Atlas
+  inspector has the same waveform. The strip has play/pause (Space), stop, seek, loop, volume
+  and mute, and says when a file is still opening. Playback runs on its own native
   thread and decodes all seven supported codecs with sample-accurate seeks; starts, stops
   and switches are faded so they do not click. Losing the output device stops with a message, and Play
   continues on the current one. See ADR-016.

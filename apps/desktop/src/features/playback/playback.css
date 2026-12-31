@@ -107,8 +107,18 @@
 }
 
 .sm-player-volume {
-  width: 104px;
+  width: 116px;
   color: var(--sm-muted);
+}
+
+.sm-player-mute {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
 }
 
 .sm-player-volume svg {
@@ -117,7 +127,7 @@
 
 @media (max-width: 1099px) {
   .sm-player-volume {
-    width: 72px;
+    width: 84px;
   }
 }
 
