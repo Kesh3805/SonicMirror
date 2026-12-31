@@ -96,14 +96,44 @@ pub const DIMENSIONS: &[Dimension] = &[
     scalar("loudness_range", Group::Dynamics, "loudness_range"),
 ];
 
+/// Features behind the timbre, balance and texture groups. They describe how a
+/// recording sounds at any moment, so a sample of it can estimate them; the
+/// remaining group, dynamics, needs the whole recording.
+pub const TEXTURE_KEYS: [&str; 6] = [
+    "mfcc_mean",
+    "spectral_centroid_mean",
+    "spectral_bandwidth_mean",
+    "spectral_rolloff_mean",
+    "spectral_flatness_mean",
+    "spectral_flux_mean",
+];
+
+/// The leading dimensions of the vector, without dynamics.
+///
+/// # Errors
+///
+/// Returns the key of the first feature that is missing or not valid.
+pub fn texture_vector(features: &[AudioFeature]) -> Result<Vec<f64>, &'static str> {
+    read(
+        features,
+        DIMENSIONS.iter().filter(|d| d.group != Group::Dynamics),
+    )
+}
+
 /// Read a track's raw vector, or the reason it cannot be placed.
 ///
 /// # Errors
 ///
 /// Returns the key of the first mandatory feature that is missing or not valid.
 pub fn raw_vector(features: &[AudioFeature]) -> Result<Vec<f64>, &'static str> {
-    DIMENSIONS
-        .iter()
+    read(features, DIMENSIONS.iter())
+}
+
+fn read<'a>(
+    features: &[AudioFeature],
+    dimensions: impl Iterator<Item = &'a Dimension>,
+) -> Result<Vec<f64>, &'static str> {
+    dimensions
         .map(|d| {
             let f = features
                 .iter()
@@ -216,6 +246,24 @@ impl Normalizer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_texture_vector_is_a_prefix_that_ignores_dynamics() {
+        let mut f = features(1.0);
+        let all = raw_vector(&f).unwrap();
+        f.retain(|f| TEXTURE_KEYS.contains(&f.key.as_str()));
+        assert_eq!(f.len(), TEXTURE_KEYS.len());
+        assert!(raw_vector(&f).is_err());
+        let texture = texture_vector(&f).unwrap();
+        assert_eq!(texture, all[..texture.len()]);
+        // Weights still sum to 1 over the groups that remain.
+        let n = Normalizer {
+            median: vec![0.0; texture.len()],
+            iqr: vec![1.0; texture.len()],
+            active: vec![true; texture.len()],
+        };
+        assert!((n.weights().iter().sum::<f64>() - 1.0).abs() < 1e-12);
+    }
 
     fn features(scale: f64) -> Vec<AudioFeature> {
         let mut f: Vec<AudioFeature> = [
