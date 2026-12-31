@@ -16,6 +16,7 @@ use sonic_core::domain::ContentDigest;
 pub enum ArtifactKind {
     Waveform,
     Spectrogram,
+    Streams,
 }
 
 impl ArtifactKind {
@@ -23,6 +24,7 @@ impl ArtifactKind {
         match self {
             Self::Waveform => "waveform",
             Self::Spectrogram => "spectrogram",
+            Self::Streams => "streams",
         }
     }
 
@@ -30,6 +32,7 @@ impl ArtifactKind {
         match self {
             Self::Waveform => "smwf",
             Self::Spectrogram => "smsg",
+            Self::Streams => "smst",
         }
     }
 }
@@ -152,9 +155,13 @@ fn is_generated_path(path: &str) -> bool {
     let Some((stem, ext)) = file.split_once('.') else {
         return false;
     };
-    let kind_ok = [ArtifactKind::Waveform, ArtifactKind::Spectrogram]
-        .iter()
-        .any(|k| k.as_str() == *kind && k.extension() == ext);
+    let kind_ok = [
+        ArtifactKind::Waveform,
+        ArtifactKind::Spectrogram,
+        ArtifactKind::Streams,
+    ]
+    .iter()
+    .any(|k| k.as_str() == *kind && k.extension() == ext);
     kind_ok && ContentDigest::parse(stem).is_some() && stem.starts_with(prefix) && prefix.len() == 2
 }
 

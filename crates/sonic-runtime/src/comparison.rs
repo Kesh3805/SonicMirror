@@ -258,6 +258,7 @@ mod tests {
             texture_coverage: "full".into(),
             pulse_available: false,
             measured: true,
+            harmony_available: false,
         }
     }
 
@@ -295,6 +296,7 @@ mod tests {
             features,
             waveform_path: None,
             spectrogram_path: None,
+            streams_path: None,
         }
     }
 
