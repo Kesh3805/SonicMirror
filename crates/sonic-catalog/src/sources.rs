@@ -283,6 +283,11 @@ fn upsert(
                 [&id],
             )?;
             tx.execute("DELETE FROM track_analysis WHERE track_id = ?1", [&id])?;
+            tx.execute("DELETE FROM track_scouts WHERE track_id = ?1", [&id])?;
+            tx.execute(
+                "UPDATE analysis_jobs SET scout_pending = 1 WHERE track_id = ?1",
+                [&id],
+            )?;
         }
         id
     } else {
