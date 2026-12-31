@@ -389,7 +389,7 @@ mod tests {
             cache_key: hash.as_str(),
             content_hash: &hash,
             engine_version: "e",
-            feature_schema_version: "s",
+            feature_schema_version: sonic_core::analysis::FEATURE_SCHEMA_VERSION,
             configuration_json: "{}",
             features: &[],
             artifacts: &[],

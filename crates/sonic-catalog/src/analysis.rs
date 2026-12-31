@@ -158,6 +158,18 @@ impl Catalog {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    fn artifact_path(&self, analysis_id: &str, kind: &str) -> Result<Option<String>> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT relative_path FROM analysis_artifacts
+                 WHERE analysis_id = ?1 AND kind = ?2",
+                params![analysis_id, kind],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
     /// The analysis attached to a track, if any.
     ///
     /// # Errors
@@ -191,7 +203,7 @@ impl Catalog {
 
         let mut stmt = self.conn.prepare(
             "SELECT feature_key, value_kind, scalar_value, vector_json, unit, status,
-                algorithm_version, confidence, diagnostic_code
+                algorithm_version, confidence, diagnostic_code, conditions
              FROM audio_features WHERE analysis_id = ?1 ORDER BY rowid",
         )?;
         let rows = stmt.query_map([&analysis_id], |r| {
@@ -205,11 +217,23 @@ impl Catalog {
                 r.get::<_, String>(6)?,
                 r.get::<_, Option<f64>>(7)?,
                 r.get::<_, Option<String>>(8)?,
+                r.get::<_, Option<String>>(9)?,
             ))
         })?;
         let mut features = Vec::new();
         for row in rows {
-            let (key, kind, scalar, vector, unit, status, version, confidence, diagnostic) = row?;
+            let (
+                key,
+                kind,
+                scalar,
+                vector,
+                unit,
+                status,
+                version,
+                confidence,
+                diagnostic,
+                conditions,
+            ) = row?;
             let value = match kind.as_str() {
                 "scalar" => scalar.map(FeatureValue::Scalar),
                 "vector" => vector
@@ -228,22 +252,12 @@ impl Catalog {
                 algorithm_version: version,
                 confidence,
                 diagnostic_code: diagnostic,
+                conditions,
             });
         }
 
-        let artifact_path = |kind: &str| -> Result<Option<String>> {
-            Ok(self
-                .conn
-                .query_row(
-                    "SELECT relative_path FROM analysis_artifacts
-                     WHERE analysis_id = ?1 AND kind = ?2",
-                    params![analysis_id, kind],
-                    |r| r.get(0),
-                )
-                .optional()?)
-        };
-        let waveform_path = artifact_path("waveform")?;
-        let spectrogram_path = artifact_path("spectrogram")?;
+        let waveform_path = self.artifact_path(&analysis_id, "waveform")?;
+        let spectrogram_path = self.artifact_path(&analysis_id, "spectrogram")?;
 
         Ok(Some(StoredAnalysis {
             analysis_id,
@@ -265,8 +279,9 @@ fn insert_features(
 ) -> Result<()> {
     let mut stmt = tx.prepare(
         "INSERT INTO audio_features (analysis_id, feature_key, value_kind, scalar_value,
-            vector_json, unit, status, algorithm_version, confidence, diagnostic_code)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            vector_json, unit, status, algorithm_version, confidence, diagnostic_code,
+            conditions)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
     )?;
     for f in features {
         let (kind, scalar, vector) = match (&f.value, f.status) {
@@ -288,17 +303,32 @@ fn insert_features(
             status_str(f.status),
             f.algorithm_version,
             f.confidence,
-            f.diagnostic_code
+            f.diagnostic_code,
+            f.conditions
         ])?;
     }
     Ok(())
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::artifacts::ArtifactKind;
     use crate::sources::tests::file;
+
+    /// A run without results, under its own cache key.
+    pub(crate) fn measured<'a>(key: &'a str, schema: &'a str) -> NewAnalysis<'a> {
+        static HASH: std::sync::OnceLock<ContentDigest> = std::sync::OnceLock::new();
+        NewAnalysis {
+            cache_key: key,
+            content_hash: HASH.get_or_init(|| ContentDigest::of_bytes(b"audio")),
+            engine_version: "e",
+            feature_schema_version: schema,
+            configuration_json: "{}",
+            features: &[],
+            artifacts: &[],
+        }
+    }
 
     impl Catalog {
         pub(crate) fn save_analysis(

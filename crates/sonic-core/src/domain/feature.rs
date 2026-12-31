@@ -37,6 +37,9 @@ pub struct AudioFeature {
     pub confidence: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub diagnostic_code: Option<String>,
+    /// What the value takes for granted, such as an assumed playback level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conditions: Option<String>,
 }
 
 impl AudioFeature {
@@ -61,6 +64,7 @@ impl AudioFeature {
             algorithm_version,
             confidence: None,
             diagnostic_code: None,
+            conditions: None,
         }
     }
 
@@ -85,6 +89,7 @@ impl AudioFeature {
             algorithm_version,
             confidence: None,
             diagnostic_code: None,
+            conditions: None,
         }
     }
 
@@ -135,12 +140,20 @@ impl AudioFeature {
             algorithm_version: algorithm_version.into(),
             confidence: None,
             diagnostic_code: Some(diagnostic_code.into()),
+            conditions: None,
         }
     }
 
     #[must_use]
     pub fn with_confidence(mut self, confidence: f64) -> Self {
         self.confidence = Some(confidence.clamp(0.0, 1.0));
+        self
+    }
+
+    /// State what the value takes for granted.
+    #[must_use]
+    pub fn with_conditions(mut self, conditions: impl Into<String>) -> Self {
+        self.conditions = Some(conditions.into());
         self
     }
 
