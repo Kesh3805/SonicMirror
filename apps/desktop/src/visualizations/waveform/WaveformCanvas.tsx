@@ -27,7 +27,7 @@ function readToken(el: Element, name: string): string {
 }
 
 /**
- * The waveform as an instrument lane (Redesign brief §4.4, PDS §14): a
+ * The waveform as an instrument lane: a
  * labelled scale gutter, one min/max stroke per pixel column from real sample
  * extrema on a fixed −1..+1 scale, a shared time axis, a figure caption, and a
  * crosshair readout taken from the same buckets that are drawn. Nothing is
@@ -102,11 +102,11 @@ export function WaveformCanvas({
       ctx.fillRect(x, top, 1, Math.max(1, bottom - top));
     }
 
-    // Playhead: 2px oxide with a 1px paper halo so it clears 3:1 over ink.
+    // Playhead: 2px of ink with a paper halo, so it shows over the wave.
     if (playedX >= 0) {
       const px = playedX;
       ctx.fillStyle = halo;
-      ctx.fillRect(px - 2, 0, 4, PLOT_HEIGHT);
+      ctx.fillRect(px - 3, 0, 6, PLOT_HEIGHT);
       ctx.fillStyle = cursor;
       ctx.fillRect(px - 1, 0, 2, PLOT_HEIGHT);
     }
@@ -129,7 +129,7 @@ export function WaveformCanvas({
     <figure className="sm-lanes">
       <div className="sm-lane">
         <div className="sm-lane-gutter" aria-hidden="true">
-          <span className="sm-lane-label">Ampl</span>
+          <span className="sm-lane-label">Level</span>
           <span className="sm-lane-tick" data-at="top">
             +1
           </span>
@@ -272,7 +272,7 @@ export function WaveformCanvas({
       </span>
 
       <figcaption className="sm-lanes-caption">
-        Fig. 1 — Sample extrema, {formatCount(view.min.length)} buckets of{" "}
+        Sample extrema, {formatCount(view.min.length)} buckets of{" "}
         {view.bucketDurationMs}
         {" "}ms, fixed full scale; nothing normalized.
         {onPlayFrom && " Click to play from a point; drag to loop a passage."}

@@ -1,6 +1,6 @@
-// Colour mapping for spectrogram levels (PDS §14, Redesign brief A1): a fixed
-// dB domain mapped onto the theme's sequential ramp, interpolated linearly in
-// sRGB. Values outside the domain clamp to the end stops.
+// Colour arithmetic for measured quantities: a fixed dB domain, and linear
+// interpolation in sRGB along a theme's sequential ramp. Values outside a
+// domain clamp to its ends.
 
 export type Rgb = [number, number, number];
 
@@ -40,14 +40,5 @@ export function cellToDb(cell: number, floorDb: number, stepDb: number): number 
   return floorDb + cell * stepDb;
 }
 
-/** A 256-entry lookup table from quantized cell to RGB. */
-export function buildLut(stops: Rgb[], floorDb: number, stepDb: number): Uint8ClampedArray {
-  const lut = new Uint8ClampedArray(256 * 3);
-  for (let v = 0; v < 256; v++) {
-    const [r, g, b] = rampColor(dbToT(cellToDb(v, floorDb, stepDb)), stops);
-    lut[v * 3] = r;
-    lut[v * 3 + 1] = g;
-    lut[v * 3 + 2] = b;
-  }
-  return lut;
-}
+/** A colour at strength `t` over the ground it is drawn on. */
+export const tint = (ground: Rgb, colour: Rgb, t: number): Rgb => rampColor(t, [ground, colour]);

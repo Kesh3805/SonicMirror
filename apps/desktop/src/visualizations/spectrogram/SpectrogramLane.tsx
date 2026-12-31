@@ -4,10 +4,11 @@ import { formatDuration, formatFrequency, formatNumber } from "../../lib/format"
 import { useThemeKey } from "../useThemeKey";
 import { formatTimecode } from "../waveform/readout";
 import { niceTimeTicks } from "../waveform/ticks";
-import { DB_DOMAIN, buildLut, cellToDb, parseHex, type Rgb } from "./ramp";
+import { hzToAxis, prismAt } from "../disc/prism";
+import { DB_DOMAIN, cellToDb, dbToT, parseHex, tint } from "./ramp";
 import "./spectrogram.css";
 
-const PLOT_HEIGHT = 160;
+const PLOT_HEIGHT = 220;
 
 function frequencyTicks(maxHz: number): number[] {
   const step = maxHz > 16_000 ? 5_000 : maxHz > 8_000 ? 2_000 : 1_000;
@@ -16,10 +17,8 @@ function frequencyTicks(maxHz: number): number[] {
   return ticks;
 }
 
-function rampStops(el: Element): Rgb[] {
-  const style = getComputedStyle(el);
-  return [0, 1, 2, 3, 4].map((i) => parseHex(style.getPropertyValue(`--sm-seq-${i}`)));
-}
+/** The legend's grid: level across, pitch upwards. */
+const LEGEND = { width: 120, height: 28 };
 
 interface Readout {
   x: number;
@@ -28,10 +27,10 @@ interface Readout {
 }
 
 /**
- * Spectrogram lane (PDS §14): linear frequency from 0 Hz to the analysis
- * Nyquist, time aligned with the waveform, a fixed −80…0 dB colour domain on
- * the sequential ramp, a labelled legend stating the dB reference, and a
- * readout of the stored cell under the pointer.
+ * Spectrogram lane: linear frequency from 0 Hz to the analysis Nyquist, time
+ * aligned with the waveform. Hue is pitch, as everywhere; the level, on a fixed
+ * −80…0 dB domain, is how strongly that hue covers the ground. The legend shows
+ * both, and the readout gives the stored cell under the pointer.
  */
 export function SpectrogramLane({
   view,
@@ -58,22 +57,22 @@ export function SpectrogramLane({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || view.columns === 0 || view.bands === 0) return;
-    const stops = rampStops(canvas);
-    const lut = buildLut(stops, view.floorDb, view.stepDb);
+    const ground = parseHex(getComputedStyle(canvas).getPropertyValue("--sm-paper"));
 
     canvas.width = view.columns;
     canvas.height = view.bands;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const image = ctx.createImageData(view.columns, view.bands);
-    for (let c = 0; c < view.columns; c++) {
-      for (let b = 0; b < view.bands; b++) {
-        const cell = view.cells[c * view.bands + b] ?? 0;
+    for (let b = 0; b < view.bands; b++) {
+      const hue = prismAt(hzToAxis(((b + 0.5) / view.bands) * view.maxHz));
+      const lut = Array.from({ length: 256 }, (_, v) =>
+        tint(ground, hue, dbToT(cellToDb(v, view.floorDb, view.stepDb))),
+      );
+      for (let c = 0; c < view.columns; c++) {
         // Band 0 is the lowest frequency and is drawn at the bottom.
         const o = ((view.bands - 1 - b) * view.columns + c) * 4;
-        image.data[o] = lut[cell * 3]!;
-        image.data[o + 1] = lut[cell * 3 + 1]!;
-        image.data[o + 2] = lut[cell * 3 + 2]!;
+        image.data.set(lut[view.cells[c * view.bands + b] ?? 0]!, o);
         image.data[o + 3] = 255;
       }
     }
@@ -82,17 +81,15 @@ export function SpectrogramLane({
     const legend = legendRef.current;
     const lctx = legend?.getContext("2d");
     if (legend && lctx) {
-      legend.width = 256;
-      legend.height = 1;
-      const strip = lctx.createImageData(256, 1);
-      const legendLut = buildLut(stops, DB_DOMAIN[0], (DB_DOMAIN[1] - DB_DOMAIN[0]) / 255);
-      for (let v = 0; v < 256; v++) {
-        strip.data[v * 4] = legendLut[v * 3]!;
-        strip.data[v * 4 + 1] = legendLut[v * 3 + 1]!;
-        strip.data[v * 4 + 2] = legendLut[v * 3 + 2]!;
-        strip.data[v * 4 + 3] = 255;
+      const { width, height } = Object.assign(legend, LEGEND);
+      const patch = lctx.createImageData(width, height);
+      for (let y = 0; y < height; y++) {
+        const hue = prismAt(hzToAxis((1 - (y + 0.5) / height) * view.maxHz));
+        for (let x = 0; x < width; x++) {
+          patch.data.set([...tint(ground, hue, x / (width - 1)), 255], (y * width + x) * 4);
+        }
       }
-      lctx.putImageData(strip, 0, 0);
+      lctx.putImageData(patch, 0, 0);
     }
   }, [view, theme]);
 
@@ -103,7 +100,7 @@ export function SpectrogramLane({
     <figure className="sm-lanes sm-spectrogram">
       <div className="sm-lane">
         <div className="sm-lane-gutter" aria-hidden="true">
-          <span className="sm-lane-label">Freq</span>
+          <span className="sm-lane-label">Pitch</span>
           {freqTicks.map((f) => (
             <span
               key={f}
@@ -140,11 +137,11 @@ export function SpectrogramLane({
             const hi = ((b + 1) / view.bands) * view.maxHz;
             const f0 = formatFrequency(lo);
             const f1 = formatFrequency(hi);
-            const level = cell === 0 ? `≤ ${formatNumber(db, 1)}` : formatNumber(db, 1);
+            const level = cell === 0 ? `at most ${formatNumber(db, 1)}` : formatNumber(db, 1);
             setReadout({
               x,
               side: x > rect.width / 2 ? "left" : "right",
-              text: `${formatTimecode(timeMs)} · ${f0.value}–${f1.value} ${f1.unit} · ${level} dB`,
+              text: `${formatTimecode(timeMs)}, ${f0.value}–${f1.value} ${f1.unit}, ${level} dB`,
             });
           }}
           onPointerLeave={() => setReadout(null)}
@@ -191,13 +188,13 @@ export function SpectrogramLane({
       </div>
 
       <div className="sm-colour-ruler">
-        <span className="sm-data">≤{" "}−80</span>
+        <span>−80 dB or less</span>
         <canvas ref={legendRef} className="sm-colour-ruler-strip" aria-hidden="true" />
-        <span className="sm-data">≥{" "}0 dB</span>
+        <span>0 dB or more</span>
       </div>
 
       <figcaption className="sm-lanes-caption">
-        Fig. 2 — Spectrogram, {view.columns} × {view.bands} cells (loudest per block), linear
+        Spectrogram, {view.columns} × {view.bands} cells (loudest per block), linear
         frequency, {view.reference}.
       </figcaption>
     </figure>

@@ -1,8 +1,8 @@
 /* Instrument lanes: a labelled scale gutter beside each plot, one shared
    time axis under the last lane, and a figure caption. No outer box. */
 .sm-lanes {
-  /* Fits a caps lane label beside right-aligned scale ticks ("FREQ", "10k"). */
-  --sm-lane-gutter: 72px;
+  /* Fits a lane label beside right-aligned scale ticks ("Pitch", "10k"). */
+  --sm-lane-gutter: 76px;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -12,7 +12,6 @@
 .sm-lane {
   display: grid;
   grid-template-columns: var(--sm-lane-gutter) minmax(0, 1fr);
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
 }
 
 .sm-lane-gutter {
@@ -24,21 +23,16 @@
   position: absolute;
   top: 0;
   left: 0;
-  font-size: var(--sm-type-annotation);
-  font-weight: var(--sm-weight-medium);
-  letter-spacing: var(--sm-tracking-label);
-  text-transform: uppercase;
+  font-size: var(--sm-type-label);
   color: var(--sm-muted);
 }
 
 .sm-lane-tick {
   position: absolute;
   right: var(--sm-space-2);
-  font-family: var(--sm-font-data);
-  font-size: var(--sm-type-num-sm);
+  font-size: var(--sm-type-label);
   line-height: 1;
   color: var(--sm-muted);
-  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .sm-lane-tick[data-at="top"] {
@@ -90,11 +84,9 @@
   position: absolute;
   top: var(--sm-space-1);
   transform: translateX(-50%);
-  font-family: var(--sm-font-data);
-  font-size: var(--sm-type-num-sm);
+  font-size: var(--sm-type-label);
   color: var(--sm-muted);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .sm-lane-axis-tick:first-child {
@@ -107,14 +99,11 @@
   top: 2px;
   z-index: 1;
   padding: 1px var(--sm-space-2);
-  border: var(--sm-line) solid var(--sm-rule);
-  border-radius: var(--sm-radius-small);
-  background: var(--sm-raised);
-  font-family: var(--sm-font-data);
-  font-size: var(--sm-type-num-sm);
-  color: var(--sm-ink);
+  border-radius: var(--sm-radius-round);
+  background: var(--sm-ink);
+  font-size: var(--sm-type-label);
+  color: var(--sm-paper);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums lining-nums;
   pointer-events: none;
 }
 
@@ -134,12 +123,11 @@
 
 .sm-lanes-caption {
   padding-left: var(--sm-lane-gutter);
-  font-family: var(--sm-font-data);
-  font-size: var(--sm-type-num-sm);
+  font-size: var(--sm-type-label);
   color: var(--sm-muted);
 }
 
-/* Playhead over a lane that does not draw its own: 2px oxide, paper halo. */
+/* Playhead over a lane that does not draw its own: ink with a paper halo. */
 .sm-playhead {
   position: absolute;
   top: 0;
