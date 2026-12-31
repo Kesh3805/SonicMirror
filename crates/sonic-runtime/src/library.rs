@@ -14,7 +14,9 @@ use sonic_catalog::{
     NewAnalysis, NewAtlasSnapshot, Outcome, Seen, StoredAnalysis, StoredScout, TrackRecord,
 };
 use sonic_core::analysis::{self, AnalysisError, ENGINE_VERSION, FEATURE_SCHEMA_VERSION};
+use sonic_core::decomposition::{Part, decompose};
 use sonic_core::domain::{ContentDigest, cache_key};
+use sonic_core::dsp::hpss;
 use sonic_core::dsp::spectral::SpectralConfig;
 use sonic_core::dsp::spectrogram::{self, Spectrogram};
 use sonic_core::dsp::waveform::{BASE_BUCKET_MS, WaveformEnvelope};
@@ -112,6 +114,24 @@ pub struct SpectrogramView {
     pub columns: usize,
     pub bands: usize,
     pub cells: Vec<u8>,
+}
+
+/// One part of a separated track.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PartView {
+    pub waveform: WaveformView,
+    pub spectrogram: SpectrogramView,
+}
+
+/// A track split by median filtering: a derived estimate, not its stems.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DecompositionView {
+    pub harmonic: PartView,
+    pub percussive: PartView,
+    pub residual: PartView,
+    pub algorithm_version: &'static str,
 }
 
 /// Coordinates catalog, artifacts and the analysis engine.
@@ -375,20 +395,53 @@ impl LibraryService {
             .map_err(|_| RuntimeError::ArtifactUnavailable)?;
         let full =
             Spectrogram::from_bytes(&bytes).map_err(|_| RuntimeError::ArtifactUnavailable)?;
-        let s = full.downsample(
-            columns.clamp(1, MAX_SPECTROGRAM_COLUMNS),
-            bands.clamp(1, MAX_SPECTROGRAM_BANDS),
-        );
-        Ok(SpectrogramView {
-            duration_ms: s.duration_ms(),
-            max_hz: s.max_hz(),
-            floor_db: spectrogram::FLOOR_DB,
-            step_db: 0.5,
-            reference: "dB re full-scale sine (per bin)",
-            columns: s.columns(),
-            bands: usize::from(s.bands),
-            cells: s.cells,
+        Ok(spectrogram_view(&full, columns, bands))
+    }
+
+    /// Split a track into its harmonic, percussive and residual parts. This
+    /// decodes the whole file again; nothing is stored.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the track does not exist, its file cannot be decoded, or
+    /// `cancelled` becomes true.
+    pub fn decompose(
+        &self,
+        track_id: &str,
+        buckets: usize,
+        columns: usize,
+        bands: usize,
+        cancelled: &AtomicBool,
+    ) -> Result<DecompositionView> {
+        let track = self.track(track_id)?;
+        let parts = decompose(&mut open_stream(&track.path)?, cancelled)?;
+        let part = |p: &Part| PartView {
+            waveform: view(&p.waveform, buckets.clamp(1, MAX_WAVEFORM_BUCKETS)),
+            spectrogram: spectrogram_view(&p.spectrogram, columns, bands),
+        };
+        Ok(DecompositionView {
+            harmonic: part(&parts.harmonic),
+            percussive: part(&parts.percussive),
+            residual: part(&parts.residual),
+            algorithm_version: hpss::ALGORITHM_VERSION,
         })
+    }
+}
+
+fn spectrogram_view(full: &Spectrogram, columns: usize, bands: usize) -> SpectrogramView {
+    let s = full.downsample(
+        columns.clamp(1, MAX_SPECTROGRAM_COLUMNS),
+        bands.clamp(1, MAX_SPECTROGRAM_BANDS),
+    );
+    SpectrogramView {
+        duration_ms: s.duration_ms(),
+        max_hz: s.max_hz(),
+        floor_db: spectrogram::FLOOR_DB,
+        step_db: 0.5,
+        reference: "dB re full-scale sine (per bin)",
+        columns: s.columns(),
+        bands: usize::from(s.bands),
+        cells: s.cells,
     }
 }
 
@@ -635,22 +688,39 @@ fn view(envelope: &WaveformEnvelope, target: usize) -> WaveformView {
 
 /// Canonical JSON of every analysis setting that affects results.
 fn canonical_config() -> String {
-    use sonic_core::dsp::{loudness, mfcc, tempo};
+    use sonic_core::dsp::{contrast, hpss, loudness, mfcc, roughness, tempo, truepeak, zwicker};
     let s = SpectralConfig::default();
     format!(
         concat!(
-            "{{\"loudness\":{{\"version\":\"{}\"}},",
+            "{{\"contrast\":{{\"floorDb\":{},\"neighbourhood\":{},\"version\":\"{}\"}},",
+            "\"hpss\":{{\"frequencyBins\":{},\"margin\":{},\"timeFrames\":{},\"version\":\"{}\"}},",
+            "\"listening\":{{\"conditions\":\"{}\"}},",
+            "\"loudness\":{{\"version\":\"{}\"}},",
             "\"mfcc\":{{\"bands\":{},\"coefficients\":{},\"minHz\":{},\"version\":\"{}\"}},",
+            "\"roughness\":{{\"frame\":{},\"hop\":{},\"version\":\"{}\"}},",
             "\"spectral\":{{\"frameSize\":{},\"hopSize\":{},\"rolloffFraction\":{},\"sampleRate\":{}}},",
             "\"spectrogram\":{{\"bands\":{},\"version\":\"{}\"}},",
             "\"tempo\":{{\"maxBpm\":{},\"minBpm\":{},\"minConfidence\":{},\"version\":\"{}\"}},",
-            "\"waveform\":{{\"baseBucketMs\":{}}}}}"
+            "\"truePeak\":{{\"version\":\"{}\"}},",
+            "\"waveform\":{{\"baseBucketMs\":{}}},",
+            "\"zwicker\":{{\"version\":\"{}\"}}}}"
         ),
+        contrast::FLOOR_DB,
+        contrast::NEIGHBOURHOOD,
+        contrast::ALGORITHM_VERSION,
+        hpss::FREQUENCY_BINS,
+        hpss::MARGIN,
+        hpss::TIME_FRAMES,
+        hpss::ALGORITHM_VERSION,
+        zwicker::CONDITIONS,
         loudness::ALGORITHM_VERSION,
         mfcc::BANDS,
         mfcc::COEFFICIENTS,
         mfcc::MIN_HZ,
         mfcc::ALGORITHM_VERSION,
+        roughness::FRAME,
+        roughness::HOP,
+        roughness::ALGORITHM_VERSION,
         s.frame_size,
         s.hop_size,
         s.rolloff_fraction,
@@ -661,7 +731,9 @@ fn canonical_config() -> String {
         tempo::MIN_BPM,
         tempo::MIN_CONFIDENCE,
         tempo::ALGORITHM_VERSION,
-        BASE_BUCKET_MS
+        truepeak::ALGORITHM_VERSION,
+        BASE_BUCKET_MS,
+        zwicker::ALGORITHM_VERSION
     )
 }
 
@@ -675,6 +747,14 @@ fn digest_of(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_configuration_is_json_with_every_analyzer() {
+        let config: serde_json::Value = serde_json::from_str(&canonical_config()).unwrap();
+        assert_eq!(config.as_object().unwrap().len(), 12);
+        assert_eq!(config["zwicker"]["version"], "zwicker/1.0.0");
+        assert_eq!(config["roughness"]["hop"], 8192);
+    }
+
     use std::path::PathBuf;
 
     use super::*;
@@ -714,6 +794,15 @@ mod tests {
         );
 
         let sg = service.spectrogram(&id, 64, 32).unwrap();
+        let split = service
+            .decompose(&id, 100, 64, 32, &AtomicBool::new(false))
+            .unwrap();
+        assert_eq!(split.harmonic.spectrogram.columns, sg.columns);
+        assert_eq!(split.harmonic.waveform.duration_ms, 2000);
+        let highest = |p: &PartView| p.waveform.max.iter().fold(0.0f32, |m, x| m.max(*x));
+        assert!(highest(&split.harmonic) > 0.45, "a held tone");
+        // Its start and end are sudden, so a little of it is not harmonic.
+        assert!(split.percussive.waveform.max[50].abs() < 0.02);
         assert_eq!((sg.columns, sg.bands), (64, 32));
         assert_eq!(sg.cells.len(), 64 * 32);
         assert!(sg.duration_ms.abs_diff(2000) < 120);

@@ -14,7 +14,7 @@ pub use alignment::SignalComparison;
 pub use atlas::{AtlasNeighbour, AtlasSnapshot};
 pub use comparison::TrackComparison;
 pub use ingest::{Activity, Ingest};
-pub use library::{LibraryService, RuntimeError, SpectrogramView, WaveformView};
+pub use library::{DecompositionView, LibraryService, RuntimeError, SpectrogramView, WaveformView};
 pub use listening::{LevelMatch, Stretch};
 pub use scan::AUDIO_EXTENSIONS;
 pub use texture::TextureSearch;

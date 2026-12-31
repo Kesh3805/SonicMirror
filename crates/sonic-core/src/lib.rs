@@ -4,6 +4,7 @@
 
 pub mod alignment;
 pub mod analysis;
+pub mod decomposition;
 pub mod difference;
 pub mod domain;
 pub mod dsp;
