@@ -1,5 +1,8 @@
-import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AtlasPoint } from "../../ipc/types";
+import { discQuery, useStage } from "../../visualizations/disc/discs";
+import type { Placed } from "../../visualizations/disc/stage";
 import { parseHex, rampColor, type Rgb } from "../../visualizations/spectrogram/ramp";
 import { useThemeKey } from "../../visualizations/useThemeKey";
 import { type Descriptor, type Domain, positionIn } from "./colorBy";
@@ -7,6 +10,7 @@ import {
   type Point,
   type Size,
   type Viewport,
+  HIT_RADIUS,
   RESET,
   ZOOM_STEP,
   fit,
@@ -46,12 +50,23 @@ function token(el: Element, name: string): string {
 
 const css = ([r, g, b]: Rgb, alpha = 1) => `rgb(${r} ${g} ${b} / ${alpha})`;
 
+/** Smaller than this, a disc says less than a dot. */
+const SMALLEST_DISC = 14;
+const LARGEST_DISC = 120;
+
 /**
- * The Atlas map (PDS §9, §14 "Atlas"): unitless PC1/PC2 coordinates on a
- * plain canvas with no decorative geography. Neutral points by default;
- * colour encodes one measured descriptor on the sequential ramp, and tracks
- * without that measurement are drawn hollow. Neighbours are never read from
- * screen positions.
+ * Disc size at 1×: a share of the room each track would have if they were
+ * spread evenly. Tracks that crowd overlap here and come apart when zoomed.
+ */
+const discSize = (count: number, { width, height }: Size) =>
+  Math.min(84, 0.4 * Math.sqrt((width * height) / Math.max(1, count)));
+
+/**
+ * The Atlas map: unitless PC1/PC2 coordinates with no decorative geography.
+ * Each track is its disc, exactly at its coordinates, overlapping where tracks
+ * do. Colouring by a measurement fades the discs and fills their hubs from the
+ * sequential ramp; tracks without that measurement get a hollow hub. A track
+ * whose disc is not drawn is a dot. Neighbours are never read from positions.
  */
 export function AtlasCanvas({
   points,
@@ -89,8 +104,55 @@ export function AtlasCanvas({
   );
   const shownScreen = useMemo(() => shown.map((i) => screen[i]!), [shown, screen]);
   const shownIds = useMemo(() => shown.map((i) => points[i]!.trackId), [shown, points]);
+  const disc = Math.min(LARGEST_DISC, discSize(points.length, size) * viewport.zoom ** 0.5);
+  const coloured = descriptor.key !== "uniform" && domain !== null;
+
+  // Pictures for the discs in view, asked for as they come into view.
+  const stage = useStage();
+  const client = useQueryClient();
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    if (disc < SMALLEST_DISC || size.width === 0) return;
+    let gone = false;
+    shownScreen.forEach((s, j) => {
+      const id = shownIds[j]!;
+      const outside =
+        s.x < -disc || s.y < -disc || s.x > size.width + disc || s.y > size.height + disc;
+      if (outside || loaded.has(id)) return;
+      client.ensureQueryData(discQuery(id)).then(
+        (field) => {
+          stage.put(id, "low", field);
+          if (!gone) setLoaded((l) => (l.has(id) ? l : new Set(l).add(id)));
+        },
+        () => undefined, // It stays a dot.
+      );
+    });
+    return () => {
+      gone = true;
+    };
+  }, [client, stage, shownScreen, shownIds, disc, size, loaded]);
+
+  const placed = useMemo<Placed[]>(() => {
+    if (disc < SMALLEST_DISC) return [];
+    const all = shown.flatMap((i, j) => {
+      const trackId = shownIds[j]!;
+      if (!loaded.has(trackId)) return [];
+      const picked = selected.has(trackId);
+      const quiet = coloured ? 0.3 : selected.size > 0 && !picked ? 0.45 : 1;
+      const { x, y } = shownScreen[j]!;
+      return [{ trackId, x, y, size: i === hover ? disc * 1.25 : disc, alpha: i === hover ? 1 : quiet, top: picked || i === hover }];
+    });
+    return all.sort((a, b) => Number(a.top) - Number(b.top));
+  }, [shown, shownIds, shownScreen, loaded, disc, coloured, selected, hover]);
+  const latest = useRef(placed);
+  useLayoutEffect(() => {
+    latest.current = placed;
+    stage.wake(100);
+  }, [placed, stage]);
+  useLayoutEffect(() => stage.addGroup(wrapRef.current!, () => latest.current), [stage]);
+
   const hit = (at: Point) => {
-    const j = hitTest(shownScreen, shownIds, at);
+    const j = hitTest(shownScreen, shownIds, at, Math.max(HIT_RADIUS, disc / 2));
     return j >= 0 ? shown[j]! : -1;
   };
 
@@ -146,67 +208,75 @@ export function AtlasCanvas({
     const outline = token(canvas, "--sm-point-outline");
     const accent = token(canvas, "--sm-point-selected");
     const paper = token(canvas, "--sm-paper");
+    const muted = token(canvas, "--sm-muted");
     const stops = [0, 1, 2, 3, 4].map((i) => parseHex(token(canvas, `--sm-seq-${i}`)));
-    const coloured = descriptor.key !== "uniform" && domain !== null;
+    const drawn = new Set(placed.map((p) => p.trackId));
 
-    const dot = (i: number, r: number) => {
+    const circle = (i: number, r: number) => {
       const s = screen[i]!;
       ctx.beginPath();
       ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
     };
 
-    const picked: number[] = [];
-    for (let i = 0; i < points.length; i++) {
+    for (const i of shown) {
       const id = points[i]!.trackId;
-      if (!visible.has(id)) continue;
-      if (selected.has(id)) {
-        picked.push(i);
-        continue;
-      }
-      if (i === hover) continue;
       const value = coloured ? descriptor.read(points[i]!) : null;
-      dot(i, 3);
-      if (coloured && value === null) {
-        ctx.strokeStyle = outline;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      } else if (coloured && value !== null) {
-        ctx.fillStyle = css(rampColor(positionIn(value, domain), stops), 0.9);
+      if (coloured) {
+        circle(i, 6);
+        ctx.fillStyle = value === null ? paper : css(rampColor(positionIn(value, domain), stops));
         ctx.fill();
         ctx.strokeStyle = outline;
-        ctx.lineWidth = 0.5;
+        ctx.lineWidth = 1.5;
         ctx.stroke();
-      } else {
-        ctx.globalAlpha = 0.8;
+      } else if (!drawn.has(id)) {
+        circle(i, 4);
         ctx.fillStyle = neutral;
         ctx.fill();
-        ctx.globalAlpha = 1;
+      }
+      const picked = selected.has(id);
+      if (picked || i === hover) {
+        const r = drawn.has(id) ? (disc * (i === hover ? 1.25 : 1)) / 2 + 5 : 10;
+        circle(i, r);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = picked ? 3 : 1.5;
+        ctx.stroke();
       }
     }
 
-    // Hover and selection are drawn last so they are never hidden.
-    if (hover >= 0 && !selected.has(points[hover]!.trackId)) {
-      dot(hover, 4);
-      ctx.fillStyle = outline;
-      ctx.fill();
-      dot(hover, 6);
-      ctx.strokeStyle = outline;
-      ctx.lineWidth = 1;
-      ctx.stroke();
+    // Names where there is room; the ones left out are a hover away.
+    if (disc >= 34) {
+      ctx.font = `600 13px ${getComputedStyle(canvas).fontFamily}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.lineJoin = "round";
+      const taken: { l: number; r: number; t: number }[] = [];
+      const order = [...shown].sort(
+        (a, b) => Number(selected.has(points[b]!.trackId)) - Number(selected.has(points[a]!.trackId)),
+      );
+      for (const i of order) {
+        const { title, trackId } = points[i]!;
+        const half = ctx.measureText(title).width / 2;
+        const { y } = screen[i]!;
+        // Beside the edge a name moves inwards rather than being cut.
+        const x = Math.max(half + 4, Math.min(size.width - half - 4, screen[i]!.x));
+        if (Math.abs(x - screen[i]!.x) > disc) continue;
+        const spot = { l: x - half - 4, r: x + half + 4, t: y + disc / 2 + 4 };
+        const crowded =
+          taken.some((o) => spot.l < o.r && spot.r > o.l && Math.abs(spot.t - o.t) < 16) ||
+          shownScreen.some(
+            (q) => q.y > y + 1 && Math.abs(q.x - x) < half + disc * 0.4 &&
+              Math.abs(q.y - spot.t - 8) < disc * 0.4 + 8,
+          );
+        if (crowded || spot.t < 0 || spot.t + 16 > size.height) continue;
+        taken.push(spot);
+        ctx.strokeStyle = paper;
+        ctx.lineWidth = 4;
+        ctx.strokeText(title, x, spot.t);
+        ctx.fillStyle = selected.size > 0 && !selected.has(trackId) ? muted : outline;
+        ctx.fillText(title, x, spot.t);
+      }
     }
-    for (const i of picked) {
-      dot(i, 8);
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      dot(i, 5);
-      ctx.fillStyle = paper;
-      ctx.fill();
-      dot(i, 5);
-      ctx.fillStyle = accent;
-      ctx.fill();
-    }
-  }, [points, visible, screen, size, descriptor, domain, selected, hover, theme]);
+  }, [points, shown, screen, shownScreen, size, descriptor, domain, coloured, selected, hover, theme, placed, disc]);
 
   const local = (e: PointerEvent) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -319,13 +389,13 @@ export function AtlasCanvas({
         <div
           className="sm-atlas-tip"
           data-side={tip.x > size.width / 2 ? "left" : "right"}
-          style={{ left: tip.x, top: tip.y }}
+          style={{ left: tip.x + (tip.x > size.width / 2 ? -1 : 1) * (disc * 0.6), top: tip.y }}
           aria-hidden="true"
         >
           <span className="sm-atlas-tip-title">{hovered.title}</span>
           {hovered.artist && <span className="sm-atlas-tip-artist">{hovered.artist}</span>}
           {descriptor.key !== "uniform" && (
-            <span className="sm-atlas-tip-value sm-data">
+            <span className="sm-atlas-tip-value">
               {hoveredValue === null ? "not measured" : descriptor.format(hoveredValue)}
             </span>
           )}

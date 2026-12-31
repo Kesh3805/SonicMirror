@@ -9,7 +9,6 @@ import {
 import { useCallback, useMemo, useState } from "react";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorNotice } from "../../components/ErrorNotice";
-import { Skeleton } from "../../components/Skeleton";
 import { TagValue } from "../../components/TagValue";
 import { ipc } from "../../ipc/client";
 import type { AtlasPoint, AtlasSnapshot } from "../../ipc/types";
@@ -54,10 +53,9 @@ export function AtlasPage() {
     <div className="sm-page sm-atlas-page">
       <header className="sm-page-head">
         <div className="sm-page-header">
-          <p className="sm-kicker">Sonic Atlas</p>
           <h1 className="sm-page-title">Atlas</h1>
           <p className="sm-page-subtitle">
-            A two-dimensional projection of measured features. Nearby tracks measured similarly.
+            Tracks that measured alike lie close together.
           </p>
         </div>
         {atlas.data?.status === "ready" && (
@@ -78,7 +76,7 @@ export function AtlasPage() {
       {atlas.isError ? (
         <ErrorNotice error={atlas.error} onRetry={() => void atlas.refetch()} />
       ) : atlas.isPending || tracks.isPending ? (
-        <Skeleton height={420} />
+        <div className="sm-atlas-body" aria-busy="true" />
       ) : atlas.data.status === "ready" ? (
         <AtlasWorkspace
           key={atlas.data.snapshotId ?? "live"}
@@ -120,7 +118,7 @@ function Unavailable({
       <EmptyState title="These tracks measure too alike to map." action={action}>
         Every analyzed track has nearly the same measurements, so no direction separates them.
         Import music that differs in timbre, brightness or dynamics.
-        <span className="sm-empty-fact sm-data">
+        <span className="sm-empty-fact">
           eligible tracks: {formatCount(placed)} of {formatCount(snapshot.total)}
         </span>
       </EmptyState>
@@ -134,7 +132,7 @@ function Unavailable({
       >
         Positions come from principal components of the measurements made on this device. No
         genres, tags or guesses are used.
-        <span className="sm-empty-fact sm-data">
+        <span className="sm-empty-fact">
           eligible tracks: {formatCount(placed)} of {formatCount(snapshot.total)}
         </span>
       </EmptyState>
@@ -149,13 +147,13 @@ function Exclusions({ snapshot }: { snapshot: AtlasSnapshot }) {
   return (
     <details className="sm-atlas-excluded">
       <summary>
-        <span className="sm-data">{formatCount(n)}</span> {n === 1 ? "track is" : "tracks are"} not
+        <span>{formatCount(n)}</span> {n === 1 ? "track is" : "tracks are"} not
         on the map
       </summary>
       <ul>
         {snapshot.excluded.map((e) => (
           <li key={e.trackId}>
-            {e.title} <span className="sm-data sm-atlas-reason">{e.reason}</span>
+            {e.title} <span className="sm-atlas-reason">{e.reason}</span>
           </li>
         ))}
       </ul>
@@ -276,16 +274,16 @@ function AtlasWorkspace({
       )}
       <p className="sm-atlas-coverage">
         <span className="sm-atlas-fact">
-          <span className="sm-data">{formatCount(points.length)}</span> of{" "}
-          <span className="sm-data">{formatCount(snapshot.total)}</span> tracks placed
+          <span>{formatCount(points.length)}</span> of{" "}
+          <span>{formatCount(snapshot.total)}</span> tracks placed
         </span>
         {filtered && (
           <span className="sm-atlas-fact">
-            <span className="sm-data">{formatCount(visible.size)}</span> shown by filters
+            <span>{formatCount(visible.size)}</span> shown by filters
             {unmeasured > 0 && (
               <>
                 {" "}
-                (<span className="sm-data">{formatCount(unmeasured)}</span> hidden for a missing
+                (<span>{formatCount(unmeasured)}</span> hidden for a missing
                 measurement)
               </>
             )}
@@ -294,13 +292,13 @@ function AtlasWorkspace({
         {snapshot.createdAtMs !== null && (
           <span className="sm-atlas-fact">
             mapped{" "}
-            <time className="sm-data" dateTime={new Date(snapshot.createdAtMs).toISOString()}>
+            <time dateTime={new Date(snapshot.createdAtMs).toISOString()}>
               {formatDate(snapshot.createdAtMs, { time: true })}
             </time>
           </span>
         )}
-        <span className="sm-atlas-fact sm-data">{snapshot.vectorVersion}</span>
-        <span className="sm-atlas-fact sm-data">{snapshot.projectionVersion}</span>
+        <span className="sm-atlas-fact">{snapshot.vectorVersion}</span>
+        <span className="sm-atlas-fact">{snapshot.projectionVersion}</span>
       </p>
       <Exclusions snapshot={snapshot} />
 
@@ -330,7 +328,7 @@ function AtlasWorkspace({
             <SlidersHorizontal size={16} aria-hidden="true" />
             Filters
             {filtered && (
-              <span className="sm-data sm-atlas-badge" aria-label="active filters">
+              <span className="sm-atlas-badge" aria-label="active filters">
                 {activeCount(filter)}
               </span>
             )}
@@ -381,7 +379,7 @@ function AtlasWorkspace({
             >
               <Minus size={16} aria-hidden="true" />
             </button>
-            <span className="sm-data sm-atlas-zoom-level" aria-live="polite">
+            <span className="sm-atlas-zoom-level" aria-live="polite">
               {viewport.zoom.toFixed(1)}×
             </span>
             <button
@@ -505,7 +503,7 @@ function TrackList({
                   <TagValue value={p.artist} />
                 </td>
                 {d.key !== "uniform" && (
-                  <td className="sm-data">{v === null ? "—" : d.format(v)}</td>
+                  <td>{v === null ? "—" : d.format(v)}</td>
                 )}
               </tr>
             );
