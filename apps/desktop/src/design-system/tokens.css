@@ -48,6 +48,12 @@
   --sm-seq-2: #9C8F7C;
   --sm-seq-3: #5C5246;
   --sm-seq-4: #252622;
+  /* Diverging ramp for B − A: A louder, no difference (the ground), B louder. */
+  --sm-div-0: #1F4E64;
+  --sm-div-1: #8FB0BD;
+  --sm-div-2: #F3F0E8;
+  --sm-div-3: #CDAE78;
+  --sm-div-4: #80540C;
   /* Categorical hues are reserved for validated categories (never clusters). */
   --sm-cat-1: #A53726;
   --sm-cat-2: #376B82;
@@ -169,6 +175,11 @@
   --sm-seq-2: #7A5E4F;
   --sm-seq-3: #C08A6E;
   --sm-seq-4: #F3E3CF;
+  --sm-div-0: #9CD0E6;
+  --sm-div-1: #456B7B;
+  --sm-div-2: #171916;
+  --sm-div-3: #7D6233;
+  --sm-div-4: #EBC173;
   --sm-cat-1: #E17B60;
   --sm-cat-2: #8CCAE8;
   --sm-cat-3: #91C8A5;

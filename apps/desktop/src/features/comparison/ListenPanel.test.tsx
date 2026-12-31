@@ -1,11 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LevelMatch, Levels, PlaybackControl, PlaybackPair, PlaybackState } from "../../ipc/types";
+import type {
+  LevelMatch,
+  Levels,
+  PlaybackControl,
+  PlaybackPair,
+  PlaybackState,
+  SignalComparison,
+} from "../../ipc/types";
 import { accept, IDLE } from "../playback/playback";
 import { ListenPanel } from "./ListenPanel";
 
 const matchLevels = vi.fn<() => Promise<LevelMatch>>();
+const align = vi.fn<() => Promise<SignalComparison>>();
 const loadPair = vi.fn<(a: string, b: string, options: object) => Promise<null>>();
 const control = vi.fn<(c: PlaybackControl) => Promise<null>>();
 
@@ -15,6 +23,7 @@ vi.mock("../../ipc/client", async (original) => ({
   onPlaybackState: () => Promise.resolve(() => undefined),
   ipc: {
     matchLevels: () => matchLevels(),
+    align: () => align(),
     loadPair: (a: string, b: string, options: object) => loadPair(a, b, options),
     controlPlayback: (c: PlaybackControl) => control(c),
     getPlaybackState: () => new Promise(() => undefined),
@@ -104,6 +113,44 @@ describe("ListenPanel", () => {
     expect(control).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "B" }));
     expect(control).toHaveBeenCalledWith({ type: "switch" });
+  });
+
+  it("moves what is playing to the aligned position, but not a blind trial", async () => {
+    const aligned: SignalComparison = {
+      alignment: {
+        algorithmVersion: "alignment/1.0.0",
+        sampleRateHz: 44_100,
+        withheld: null,
+        offsetMs: 250,
+        gainDb: 0,
+        inverted: false,
+        driftPpm: 0,
+        measuredDriftPpm: null,
+        lagSpreadSamples: null,
+        ambiguity: 0,
+        examined: { startMs: 0, endMs: 10_000 },
+        validated: [],
+        validatedMs: 0,
+        blocks: [],
+      },
+      difference: null,
+    };
+    let finish: (found: SignalComparison) => void = () => undefined;
+    align.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    act(() => accept(pair({ side: "b" })));
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Align B to A" }));
+    act(() => finish(aligned));
+    await waitFor(() => expect(loadPair).toHaveBeenCalledTimes(1));
+    expect(loadPair.mock.calls[0]![2]).toMatchObject({ offsetMs: 250, second: true });
+
+    fireEvent.click(screen.getByRole("button", { name: "Align B to A" }));
+    act(() => accept(pair({ side: "first", blind: true, trackIds: null })));
+    await act(async () => {
+      finish({ ...aligned, alignment: { ...aligned.alignment, offsetMs: 300 } });
+      await Promise.resolve();
+    });
+    expect(loadPair).toHaveBeenCalledTimes(1);
   });
 
   it("shows no level or name in a blind trial, then the answer", () => {

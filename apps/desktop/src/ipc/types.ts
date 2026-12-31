@@ -281,8 +281,60 @@ export interface LevelMatch {
   matched: { targetLufs: number; gainsDb: [number, number]; loweredDb: number } | null;
 }
 
+/** Why two recordings are not treated as aligned. */
+export type AlignmentWithheld = "too_short" | "unrelated" | "ambiguous" | "drift" | "unsteady";
+
+export interface SignalAlignment {
+  algorithmVersion: string;
+  sampleRateHz: number;
+  withheld: AlignmentWithheld | null;
+  /** B's position when A is at 0. */
+  offsetMs: number;
+  gainDb: number;
+  inverted: boolean;
+  /** Speed difference that was corrected. */
+  driftPpm: number;
+  measuredDriftPpm: number | null;
+  lagSpreadSamples: number | null;
+  ambiguity: number;
+  examined: Passage;
+  validated: Passage[];
+  validatedMs: number;
+  blocks: {
+    startMs: number;
+    heldOut: boolean;
+    audible: boolean;
+    correlation: number;
+    lagErrorSamples: number;
+    residualDb: number | null;
+    holds: boolean;
+  }[];
+}
+
+/** `columns × bands` cells, column-major, band 0 lowest. */
+export interface SignalDifference {
+  columns: number;
+  bands: number;
+  maxHz: number;
+  durationMs: number;
+  stepDb: number;
+  /** B − A in steps; −128 where nothing was compared. */
+  level: number[];
+  /** `floorDb + v × stepDb`; 0 where nothing was compared. */
+  residual: number[];
+  floorDb: number;
+  residualDb: number;
+}
+
+export interface SignalComparison {
+  alignment: SignalAlignment;
+  difference: SignalDifference | null;
+}
+
 export interface PairOptions {
   gainsDb?: [number, number];
+  /** B's position when A is at 0. */
+  offsetMs?: number;
   blind?: boolean;
   /** Start with B. */
   second?: boolean;

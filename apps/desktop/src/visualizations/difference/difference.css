@@ -1,0 +1,41 @@
+/* Not compared is a pattern, so it cannot be mistaken for "no difference". */
+.sm-difference-plot {
+  overflow: hidden;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    var(--sm-rule) 5px 6px
+  );
+}
+
+.sm-difference-ruler {
+  width: 200px;
+  height: 8px;
+  border: var(--sm-line) solid var(--sm-rule);
+}
+
+.sm-difference-ruler[data-mode="level"] {
+  background: linear-gradient(
+    to right,
+    var(--sm-div-0),
+    var(--sm-div-1),
+    var(--sm-div-2),
+    var(--sm-div-3),
+    var(--sm-div-4)
+  );
+}
+
+.sm-difference-ruler[data-mode="residual"] {
+  background: linear-gradient(
+    to right,
+    var(--sm-seq-0),
+    var(--sm-seq-1),
+    var(--sm-seq-2),
+    var(--sm-seq-3),
+    var(--sm-seq-4)
+  );
+}
+
+.sm-difference > .sm-listen-switch {
+  margin-bottom: var(--sm-space-3);
+}
