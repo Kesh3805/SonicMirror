@@ -117,6 +117,9 @@ export interface PlayOptions {
   looping?: boolean;
 }
 
+/** The volume to return to after muting. */
+let audible = 1;
+
 export const player = {
   /** Play a track, replacing whatever is playing. */
   play(trackId: string, options: PlayOptions = {}) {
@@ -140,6 +143,12 @@ export const player = {
   clearPassage: () => control({ type: "setPassage", passage: null }),
   setLooping: (looping: boolean) => control({ type: "setLooping", looping }),
   setBand: (band: Band) => control({ type: "setBand", band }),
+  /** Silence, and back to the volume from before. */
+  toggleMute() {
+    const { volume } = snapshot.state;
+    if (volume > 0) audible = volume;
+    player.setVolume(volume > 0 ? 0 : audible);
+  },
   setVolume(volume: number) {
     accept({ ...snapshot.state, volume, positionMs: positionNow() });
     control({ type: "setVolume", volume });

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Pause, Play, Repeat, Square, Volume2, X } from "lucide-react";
+import { ArrowLeftRight, Pause, Play, Repeat, Square, Volume2, VolumeX, X } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 import { Link } from "react-router";
 import type { Band, PlaybackState } from "../../ipc/types";
@@ -124,6 +124,7 @@ const SIDE_NAME = { a: "A", b: "B", first: "1", second: "2" } as const;
 function announcement(s: PlaybackState): string {
   const side = s.pair ? `${SIDE_NAME[s.pair.side]} ` : "";
   const title = side + (s.track?.title ?? "");
+  if (s.status === "loading") return `Opening ${title}`;
   if (s.status === "playing") return `Playing ${title}`;
   if (s.status === "paused") return `Paused ${title}`;
   if (s.status === "ended") return `Finished ${title}`;
@@ -177,11 +178,13 @@ export function PlaybackStrip({ art }: { art?: ReactNode }) {
           </p>
         ) : (
           <p className="sm-player-artist">
-            {pair
-              ? pair.matched
-                ? "Loudness matched"
-                : "Loudness not matched"
-              : (track?.artist ?? NO_ARTIST)}
+            {status === "loading"
+              ? "Opening…"
+              : pair
+                ? pair.matched
+                  ? "Loudness matched"
+                  : "Loudness not matched"
+                : (track?.artist ?? NO_ARTIST)}
           </p>
         )}
       </div>
@@ -250,8 +253,21 @@ export function PlaybackStrip({ art }: { art?: ReactNode }) {
           </span>
         )}
         <BandMonitor band={state.band} />
-        <label className="sm-player-volume" title="Volume">
-          <Volume2 size={16} aria-hidden="true" />
+        <div className="sm-player-volume">
+          <button
+            type="button"
+            className="sm-text-button sm-player-mute"
+            aria-label="Mute"
+            aria-pressed={volume === 0}
+            title={volume === 0 ? "Unmute" : "Mute"}
+            onClick={player.toggleMute}
+          >
+            {volume === 0 ? (
+              <VolumeX size={16} aria-hidden="true" />
+            ) : (
+              <Volume2 size={16} aria-hidden="true" />
+            )}
+          </button>
           <input
             type="range"
             className="sm-range"
@@ -262,9 +278,10 @@ export function PlaybackStrip({ art }: { art?: ReactNode }) {
             step={0.01}
             value={volume}
             style={{ "--sm-range": `${volume * 100}%` } as React.CSSProperties}
+            title="Volume"
             onChange={(e) => player.setVolume(Number(e.target.value))}
           />
-        </label>
+        </div>
       </div>
 
       <span className="sm-visually-hidden" role="status" aria-label="Playback status">
