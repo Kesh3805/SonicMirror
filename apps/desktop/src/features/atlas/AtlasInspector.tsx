@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { Link } from "react-router";
-import { SkeletonRows } from "../../components/Skeleton";
+import { Skeleton, SkeletonRows } from "../../components/Skeleton";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { ipc } from "../../ipc/client";
 import type { AtlasNeighbour, AtlasPoint } from "../../ipc/types";
@@ -10,6 +10,8 @@ import { NO_ARTIST } from "../../lib/tags";
 import { Disc } from "../../visualizations/disc/Disc";
 import { trackLook } from "../playback/PlayableDisc";
 import { PlayButton } from "../playback/PlayButton";
+import { PlayableWaveform } from "../observatory/PlayableLanes";
+import { waveformQuery } from "../observatory/queries";
 import type { Descriptor } from "./colorBy";
 import { dominantGroup, formatDistance } from "./neighbours";
 
@@ -43,6 +45,8 @@ export function AtlasInspector({
   // Already loaded by the page; it says whether the file can still be played.
   const tracks = useQuery({ queryKey: ["tracks"], queryFn: ipc.listTracks });
   const track = tracks.data?.find((t) => t.id === point.trackId);
+  const unavailable = track ? AVAILABILITY_LABEL[track.availability] : null;
+  const waveform = useQuery(waveformQuery(point.trackId));
   const value = descriptor.read(point);
 
   return (
@@ -71,7 +75,7 @@ export function AtlasInspector({
         <PlayButton
           trackId={point.trackId}
           title={point.title}
-          unavailable={track && AVAILABILITY_LABEL[track.availability]}
+          unavailable={unavailable}
         />
         <Link className="sm-button sm-button-secondary" to={`/tracks/${point.trackId}`}>
           Open track
@@ -80,6 +84,18 @@ export function AtlasInspector({
           Compare
         </Link>
       </div>
+
+      {waveform.data ? (
+        <PlayableWaveform
+          trackId={point.trackId}
+          view={waveform.data}
+          playable={unavailable === null}
+        />
+      ) : waveform.isError ? (
+        <ErrorNotice error={waveform.error} onRetry={() => void waveform.refetch()} />
+      ) : (
+        <Skeleton height={176} />
+      )}
 
       <section className="sm-atlas-neighbours" aria-labelledby="atlas-neighbours-title">
         <h3 id="atlas-neighbours-title" className="sm-atlas-section-title">

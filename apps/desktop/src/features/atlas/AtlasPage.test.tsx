@@ -19,6 +19,8 @@ vi.mock("../../ipc/client", async (original) => ({
     listTracks: () => listTracks(),
     getNeighbours: (id: string, k: number) => getNeighbours(id, k),
     refreshAtlas: () => refreshAtlas(),
+    getWaveform: () =>
+      Promise.resolve({ durationMs: 1000, bucketDurationMs: 100, min: [-0.5], max: [0.5] }),
     createCollection: (name: string, ids: string[]) => createCollection(name, ids),
     importFiles: vi.fn(),
   },
