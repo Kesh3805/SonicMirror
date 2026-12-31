@@ -1,5 +1,7 @@
 # SonicMirror Redesign Brief
 
+> **Superseded for looks by [Prism](PRISM.md), 31 Dec 2026.** Kept for its diagnosis and research.
+
 Version 1 · 25 Nov 2026 · Lead product design
 Inputs: eight research lenses (652 unique sites, 586 visited) and the current code: `apps/desktop/src/design-system/tokens.css`, `base.css`, `app/AppShell.tsx`, `app/shell.css`, `features/library/*`, `features/observatory/*`, `features/playback/*`, `visualizations/waveform/*`, `components/*`, PDS v1.0 and PRD v1.0.
 

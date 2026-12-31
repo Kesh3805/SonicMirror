@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A new interface, Prism: black and white, with colour reserved for sound. Every track is drawn
+  from its own spectrogram as a disc that is played, turned and compared directly. The library
+  shows discs or a list and can be ordered by brightness and loudness.
 - Folder import: choose a folder and its audio files are listed and playable within moments,
   while analysis continues in the background. Progress can be paused, resumed or cancelled,
   survives closing the app, and picks up where it stopped after a crash. Unreadable files are

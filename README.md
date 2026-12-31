@@ -47,7 +47,7 @@ the collection as an acoustic landscape:
 | Desktop shell | Tauri 2 |
 | Engine | Rust — Symphonia (decode), RustFFT, SQLite |
 | Interface | React 19, TypeScript, Vite |
-| Design | Instrument Serif · Geist · IBM Plex Mono, light and dark themes |
+| Design | [Prism](docs/design/PRISM.md): black and white, with hue reserved for pitch; Host Grotesk |
 
 ```
 apps/desktop/        React interface + Tauri adapter (src-tauri)
@@ -73,6 +73,7 @@ pnpm test           # interface tests
 ## Documentation
 
 - [Product Requirements](docs/product/PRD.md)
+- [Prism, the interface design](docs/design/PRISM.md)
 - [Product Design Specification](docs/design/PRODUCT_DESIGN_SPECIFICATION.md)
 - [Software Architecture](docs/architecture/SOFTWARE_ARCHITECTURE.md)
 - [Roadmap](docs/product/ROADMAP.md)

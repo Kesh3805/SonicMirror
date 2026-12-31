@@ -4,6 +4,10 @@ Version 1.0 · 25 November 2026 · Core release · Windows 11 first
 
 **Authority:** This specification implements approved PRD v1.0. Normative language: MUST is required, SHOULD is preferred, MAY is optional. tokens.css is the canonical visual token source. Screens and interactions below are normative; no Identity, Studio, Journal, AI, streaming, accounts or future-feature navigation. This is a design contract, not a claim that a working application or validated high-fidelity prototype exists.
 
+> **Amended by [Prism](PRISM.md), 31 Dec 2026.** Prism replaces the palette, type, shapes and shell
+> described in sections 1 to 3 and in the component table. Behaviour, wording, honesty and
+> accessibility rules here still apply.
+
 ## 1. Creative direction
 
 A personal observatory for sound. Editorial composition (warm paper, restrained serif headings), scientific measurement (monospace values, explicit units, honest uncertainty), generative expression (real signal geometry, never fake data). The interface is a quiet instrument, not a SaaS dashboard. Use flat surfaces and thin dividers, no gradients outside data palettes, glass, glowing borders, pill-shaped panels, stock illustrations or decorative charts. Use album art at original aspect ratio in square slots with contained cropping only for thumbnails. Never fetch art remotely. Default fallback: inset square with centered 24px music-note icon, no random generated image. Brand lockup: text “SonicMirror” in Instrument Serif regular, 24px, with a 20px audio-lines icon in accent, 8px gap. This is the shipping baseline wordmark, not a custom trademark asset.
