@@ -1,15 +1,11 @@
 import { Link } from "react-router";
 import { TagValue } from "../../components/TagValue";
 import type { TrackRecord } from "../../ipc/types";
-import { ANALYSIS_LABEL, AVAILABILITY_LABEL } from "../../lib/availability";
 import { formatCodec, formatDuration } from "../../lib/format";
-import { PlayButton } from "../playback/PlayButton";
+import { PlayableDisc } from "../playback/PlayableDisc";
+import { statusOf } from "./DiscCard";
 
-/**
- * Dense catalog table (Redesign brief §4.3): 32px rows, caps headers, units
- * in headers rather than cells, and tag data in Geist versus decoded facts in
- * mono. Measurement columns arrive with a per-track summary IPC.
- */
+/** The catalog as a table: what the file tags and the decoder say. */
 export function TracksTable({ tracks }: { tracks: TrackRecord[] }) {
   return (
     <div className="sm-table-frame">
@@ -28,7 +24,7 @@ export function TracksTable({ tracks }: { tracks: TrackRecord[] }) {
               Album
             </th>
             <th scope="col" className="sm-col-num">
-              Dur
+              Length
             </th>
             <th scope="col" className="sm-col-codec">
               Codec
@@ -40,11 +36,10 @@ export function TracksTable({ tracks }: { tracks: TrackRecord[] }) {
         </thead>
         <tbody>
           {tracks.map((t) => {
-            const unavailable = AVAILABILITY_LABEL[t.availability];
             return (
               <tr key={t.id} data-availability={t.availability}>
                 <td className="sm-col-play">
-                  <PlayButton trackId={t.id} title={t.title} variant="icon" unavailable={unavailable} />
+                  <PlayableDisc track={t} />
                 </td>
                 <td>
                   <Link to={`/tracks/${t.id}`} className="sm-track-link">
@@ -57,14 +52,9 @@ export function TracksTable({ tracks }: { tracks: TrackRecord[] }) {
                 <td className="sm-muted sm-col-album">
                   <TagValue value={t.album} />
                 </td>
-                <td className="sm-col-num sm-data">{formatDuration(t.durationMs)}</td>
-                <td className="sm-col-codec sm-data">{formatCodec(t.codec)}</td>
-                <td className="sm-col-status">
-                  {unavailable ??
-                    (t.textureCoverage === "preview" && t.analysisState === "queued"
-                      ? "Preview"
-                      : ANALYSIS_LABEL[t.analysisState])}
-                </td>
+                <td className="sm-col-num">{formatDuration(t.durationMs)}</td>
+                <td className="sm-col-codec">{formatCodec(t.codec)}</td>
+                <td className="sm-col-status">{statusOf(t)}</td>
               </tr>
             );
           })}

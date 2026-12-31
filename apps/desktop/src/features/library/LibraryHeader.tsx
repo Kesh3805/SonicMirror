@@ -11,20 +11,11 @@ interface LibraryHeaderProps {
 }
 
 /**
- * Header shared by the Library views. The tabs show only while the rail is
- * compact and cannot list the views itself (PDS §7).
+ * Header shared by the Library views, which are tabs above the title.
  */
 export function LibraryHeader({ title, children, action }: LibraryHeaderProps) {
   return (
     <>
-      <header className="sm-page-head">
-        <div className="sm-page-header">
-          <p className="sm-kicker">Library</p>
-          <h1 className="sm-page-title">{title}</h1>
-          {children}
-        </div>
-        {action}
-      </header>
       <nav className="sm-library-tabs" aria-label="Library views">
         {LIBRARY_VIEWS.map((v) => (
           <NavLink key={v.to} className="sm-library-tab" to={v.to}>
@@ -32,6 +23,13 @@ export function LibraryHeader({ title, children, action }: LibraryHeaderProps) {
           </NavLink>
         ))}
       </nav>
+      <header className="sm-page-head">
+        <div className="sm-page-header">
+          <h1 className="sm-page-title">{title}</h1>
+          {children}
+        </div>
+        {action}
+      </header>
     </>
   );
 }

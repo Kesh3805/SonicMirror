@@ -1,0 +1,71 @@
+.sm-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--sm-card, 128px), 1fr));
+  gap: var(--sm-space-6) var(--sm-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sm-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.3;
+  /* Long libraries: rows far from view cost nothing. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}
+
+.sm-card .sm-playable {
+  width: 100%;
+  margin-bottom: var(--sm-space-2);
+  transition: scale var(--sm-duration-control) var(--sm-ease);
+}
+
+.sm-card-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--sm-type-small);
+  font-weight: var(--sm-weight-bold);
+}
+
+/* The whole card opens the track, through the one link in it. */
+.sm-card-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--sm-radius-small);
+}
+
+.sm-card-title:focus-visible {
+  outline: none;
+}
+
+.sm-card-title:focus-visible::after {
+  outline: var(--sm-focus-width) solid var(--sm-focus);
+  outline-offset: calc(var(--sm-focus-width) * -1);
+}
+
+.sm-card .sm-play-icon {
+  z-index: 1;
+}
+
+.sm-card-note {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--sm-type-label);
+  color: var(--sm-muted);
+}
+
+.sm-card-status {
+  display: block;
+  color: var(--sm-ink);
+}

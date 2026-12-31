@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import type { TrackRecord } from "../../ipc/types";
@@ -22,7 +23,11 @@ const track = (id: string, over: Partial<TrackRecord>) =>
 
 const tracks = [track("1", {}), track("2", { album: "Second" }), track("3", { album: null })];
 const show = (view: React.ReactNode, at = "/library/albums") =>
-  render(<MemoryRouter initialEntries={[at]}>{view}</MemoryRouter>);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[at]}>{view}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 
 describe("AlbumsView", () => {
   it("lists albums, opens one, and accounts for untagged tracks", () => {

@@ -10,7 +10,7 @@ import "./importer.css";
 function Count({ n, of }: { n: number; of: string }) {
   return (
     <>
-      <span className="sm-data">{formatCount(n)}</span> {n === 1 ? of : `${of}s`}
+      <span className="sm-strong">{formatCount(n)}</span> {n === 1 ? of : `${of}s`}
     </>
   );
 }
@@ -105,13 +105,13 @@ export function ImportStatus() {
           <div className="sm-import-lines">
             {scan && (
               <p>
-                Looking through {scan.folder ?? "your files"} ·{" "}
+                Looking through {scan.folder ?? "your files"}:{" "}
                 <Count n={scan.files} of="audio file" /> found
               </p>
             )}
             {jobs.unscouted > 0 && !paused && (
               <p>
-                Quick first pass · <Count n={jobs.unscouted} of="track" /> to go
+                Quick first pass: <Count n={jobs.unscouted} of="track" /> to go
                 <span className="sm-import-note">
                   {" "}
                   Each can be searched by texture once heard.
@@ -120,7 +120,7 @@ export function ImportStatus() {
             )}
             {left > 0 && (
               <p>
-                {paused ? "Analysis paused" : "Analyzing"} ·{" "}
+                {paused ? "Analysis paused" : "Analyzing"}:{" "}
                 <Count n={left} of="track" /> to go
                 <span className="sm-import-note"> You can play them already.</span>
               </p>
@@ -132,7 +132,7 @@ export function ImportStatus() {
                 <ul>
                   {lastScan.skippedFiles.map((f, i) => (
                     <li key={i}>
-                      <span className="sm-data">{f.fileName}</span> — {f.message}
+                      <span className="sm-strong">{f.fileName}</span> — {f.message}
                     </li>
                   ))}
                   {lastScan.skipped > lastScan.skippedFiles.length && (

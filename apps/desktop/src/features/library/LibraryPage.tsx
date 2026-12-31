@@ -10,7 +10,7 @@ import { CollectionsView } from "../collections/CollectionsView";
 import { AlbumsView, ArtistsView } from "./GroupViews";
 import { ImportActions, ImportStatus } from "./importer";
 import { LibraryHeader } from "./LibraryHeader";
-import { TracksTable } from "./TracksTable";
+import { TrackBrowser } from "./TrackBrowser";
 import "./library.css";
 
 const TITLES: Record<string, string> = {
@@ -20,14 +20,14 @@ const TITLES: Record<string, string> = {
   collections: "Collections",
 };
 
-/** "1 284 tracks · 86 h 12 min", from the same query as the table. */
+/** "1 284 tracks, 86 h 12 min", from the same query as the table. */
 function CountLine({ tracks }: { tracks: TrackRecord[] }) {
   const known = tracks.filter((t) => t.durationMs !== null);
   const total = known.reduce((sum, t) => sum + (t.durationMs ?? 0), 0);
   return (
-    <p className="sm-count-line sm-data">
+    <p className="sm-count-line">
       {formatCount(tracks.length)} {tracks.length === 1 ? "track" : "tracks"}
-      {known.length > 0 && ` · ${formatTotalDuration(total)}`}
+      {known.length > 0 && `, ${formatTotalDuration(total)}`}
       {known.length < tracks.length && known.length > 0 && (
         <span className="sm-count-note">
           {" "}
@@ -68,7 +68,7 @@ export function LibraryPage() {
           <ErrorNotice error={tracks.error} onRetry={() => void tracks.refetch()} />
         ) : (
           <div className="sm-table-frame" aria-busy="true">
-            <SkeletonRows rows={8} rowHeight={32} />
+            <SkeletonRows rows={8} rowHeight={44} />
           </div>
         )
       ) : tracks.data.length === 0 ? (
@@ -81,7 +81,7 @@ export function LibraryPage() {
       ) : view === "artists" ? (
         <ArtistsView tracks={tracks.data} />
       ) : (
-        <TracksTable tracks={tracks.data} />
+        <TrackBrowser tracks={tracks.data} />
       )}
     </div>
   );
