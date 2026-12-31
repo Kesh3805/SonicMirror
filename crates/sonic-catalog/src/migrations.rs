@@ -12,6 +12,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0004_sources_and_jobs.sql"),
     include_str!("../migrations/0005_albums_and_moves.sql"),
     include_str!("../migrations/0006_scouts.sql"),
+    include_str!("../migrations/0007_feature_conditions.sql"),
 ];
 
 /// Latest schema version this build understands.

@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use sonic_core::analysis::FEATURE_SCHEMA_VERSION;
 use sonic_core::media::metadata::TrackMetadata;
 
 use crate::jobs::enqueue;
@@ -173,13 +174,26 @@ impl Catalog {
                 }
                 Seen::File(file) => upsert(&tx, file, now, &mut out)?,
             };
-            let analyzed: bool = tx.query_row(
-                "SELECT EXISTS (SELECT 1 FROM track_analysis WHERE track_id = ?1)",
-                [&id],
-                |r| r.get(0),
-            )?;
-            if !analyzed {
+            // Which measurements there are, if any. Those of an earlier build
+            // stay in place until the new ones arrive.
+            let schema: Option<String> = tx
+                .query_row(
+                    "SELECT r.feature_schema_version
+                     FROM track_analysis a JOIN analysis_runs r ON r.id = a.analysis_id
+                     WHERE a.track_id = ?1",
+                    [&id],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            if schema.as_deref() != Some(FEATURE_SCHEMA_VERSION) {
                 enqueue(&tx, &id, now)?;
+                if schema.is_some() {
+                    // Already heard in full: a quick pass would add nothing.
+                    tx.execute(
+                        "UPDATE analysis_jobs SET scout_pending = 0 WHERE track_id = ?1",
+                        [&id],
+                    )?;
+                }
             }
             if let Some(p) = pass {
                 tx.execute(
@@ -383,6 +397,27 @@ pub(crate) mod tests {
         tagged.metadata.title = Some("Real Title".into());
         let id = c.add(tagged);
         assert_eq!(c.track(&id).unwrap().title, "Real Title");
+    }
+
+    #[test]
+    fn tracks_measured_by_an_earlier_build_are_queued_and_keep_what_they_have() {
+        use crate::analysis::tests::measured;
+        let mut c = Catalog::open_in_memory().unwrap();
+        let again = |c: &mut Catalog, id: &str| {
+            c.register(&[Seen::Unchanged(id.into())], None).unwrap();
+            c.queue_counts().unwrap()
+        };
+        let (old, new) = (c.add(file("/m/old.wav")), c.add(file("/m/new.wav")));
+        c.conn.execute("DELETE FROM analysis_jobs", []).unwrap();
+        c.save_analysis(&old, &measured(&"a".repeat(64), "features/0.3.0"))
+            .unwrap();
+        c.save_analysis(&new, &measured(&"b".repeat(64), FEATURE_SCHEMA_VERSION))
+            .unwrap();
+        assert_eq!(again(&mut c, &new).queued, 0);
+        let counts = again(&mut c, &old);
+        assert_eq!((counts.queued, counts.unscouted), (1, 0));
+        let kept = c.analysis_for_track(&old).unwrap().unwrap();
+        assert_eq!(kept.feature_schema_version, "features/0.3.0");
     }
 
     #[test]
