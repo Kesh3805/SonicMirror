@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -59,7 +60,7 @@ function About() {
   }
 
   return (
-    <dl className="sm-about sm-data">
+    <dl className="sm-about">
       {versions}
       <dt>Analysis</dt>
       <dd>Runs on this computer. Nothing is uploaded.</dd>
@@ -67,7 +68,7 @@ function About() {
   );
 }
 
-/** Settings (Redesign brief §4.6, A19): a definition grid of preferences. */
+/** Preferences. Each theme is shown as itself, in its own ground and ink. */
 export function SettingsPage() {
   const [theme, setTheme] = useState<ThemePreference>(readThemePreference);
   const [reduced, setReduced] = useState(readReducedMotion);
@@ -75,21 +76,17 @@ export function SettingsPage() {
   return (
     <div className="sm-page">
       <header className="sm-page-header">
-        <p className="sm-kicker">Preferences</p>
         <h1 className="sm-page-title">Settings</h1>
       </header>
 
       <div className="sm-settings">
         <div className="sm-setting">
-          <div className="sm-setting-text">
-            <p className="sm-setting-name" id="appearance-label">
-              Appearance
-            </p>
-            <p className="sm-setting-help">System follows your operating system.</p>
-          </div>
-          <div className="sm-segmented" role="radiogroup" aria-labelledby="appearance-label">
+          <h2 className="sm-setting-name" id="appearance-label">
+            Appearance
+          </h2>
+          <div className="sm-themes" role="radiogroup" aria-labelledby="appearance-label">
             {THEMES.map((option) => (
-              <label key={option.value}>
+              <label key={option.value} className="sm-theme" data-theme-choice={option.value}>
                 <input
                   type="radio"
                   name="theme"
@@ -101,38 +98,42 @@ export function SettingsPage() {
                   }}
                 />
                 {option.label}
+                <span className="sm-theme-check" aria-hidden="true">
+                  <Check size={20} strokeWidth={3} />
+                </span>
               </label>
             ))}
           </div>
+          <p className="sm-setting-help">System follows your operating system.</p>
         </div>
 
         <div className="sm-setting">
-          <div className="sm-setting-text">
+          <div className="sm-setting-row">
             <label className="sm-setting-name" htmlFor="reduce-motion">
               Reduce motion
             </label>
-            <p className="sm-setting-help">
-              Turns off transitions and animated loading. Your system setting is always respected.
-            </p>
+            <input
+              id="reduce-motion"
+              className="sm-switch"
+              type="checkbox"
+              role="switch"
+              aria-describedby="reduce-motion-help"
+              checked={reduced}
+              onChange={(e) => {
+                setReduced(e.target.checked);
+                applyReducedMotion(e.target.checked);
+              }}
+            />
           </div>
-          <input
-            id="reduce-motion"
-            className="sm-switch"
-            type="checkbox"
-            role="switch"
-            checked={reduced}
-            onChange={(e) => {
-              setReduced(e.target.checked);
-              applyReducedMotion(e.target.checked);
-            }}
-          />
+          <p className="sm-setting-help" id="reduce-motion-help">
+            Discs no longer travel from page to page, and loading is still. Your system setting is
+            always respected.
+          </p>
         </div>
 
         <div className="sm-setting">
-          <div className="sm-setting-text">
-            <p className="sm-setting-name">About</p>
-            <p className="sm-setting-help">SonicMirror is local-first and works offline.</p>
-          </div>
+          <h2 className="sm-setting-name">About</h2>
+          <p className="sm-setting-help">SonicMirror is local-first and works offline.</p>
           <About />
         </div>
       </div>

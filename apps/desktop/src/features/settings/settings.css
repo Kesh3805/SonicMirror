@@ -1,81 +1,151 @@
 .sm-settings {
-  max-width: 800px;
-  border-top: var(--sm-line) solid var(--sm-rule);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-space-16);
 }
 
 .sm-setting {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--sm-space-6);
-  min-height: 56px;
-  padding-block: var(--sm-space-4);
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
+  gap: var(--sm-space-4);
 }
 
-/* Controls keep their natural width, also when the row stacks. */
-.sm-setting > :last-child {
-  justify-self: start;
-}
-
-.sm-setting-text {
+.sm-setting-row {
   display: flex;
-  flex-direction: column;
-  gap: var(--sm-space-1);
+  align-items: center;
+  gap: var(--sm-space-5);
 }
 
 .sm-setting-name {
-  font-size: var(--sm-type-small);
-  font-weight: var(--sm-weight-medium);
+  font-size: var(--sm-type-section);
+  line-height: var(--sm-leading-heading);
+  letter-spacing: var(--sm-tracking-headline);
+  font-weight: var(--sm-weight-bold);
 }
 
 .sm-setting-help {
-  font-size: var(--sm-type-label);
+  max-width: 60ch;
   color: var(--sm-muted);
+}
+
+/* Each theme shows its own ground and ink, whichever one is in use. */
+.sm-themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 300px));
+  gap: var(--sm-space-4);
+}
+
+.sm-theme {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 4 / 3;
+  padding: var(--sm-space-4) var(--sm-space-5);
+  border-radius: var(--sm-radius-panel);
+  box-shadow: inset 0 0 0 1px var(--sm-rule-strong);
+  font-size: clamp(28px, 3.4vw, 48px);
+  line-height: 1;
+  letter-spacing: var(--sm-tracking-display);
+  font-weight: var(--sm-weight-bold);
+  cursor: pointer;
+}
+
+.sm-theme[data-theme-choice="light"] {
+  background: #fff;
+  color: #000;
+}
+
+.sm-theme[data-theme-choice="dark"] {
+  background: #000;
+  color: #fff;
+}
+
+.sm-theme[data-theme-choice="system"] {
+  background: linear-gradient(to bottom, #000 50%, #fff 50%);
+  color: #000;
+}
+
+.sm-theme input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sm-theme:has(input:checked) {
+  outline: 4px solid var(--sm-ink);
+  outline-offset: 4px;
+}
+
+.sm-theme:has(input:focus-visible) {
+  outline: 4px solid var(--sm-focus);
+  outline-offset: 4px;
+}
+
+.sm-theme-check {
+  position: absolute;
+  top: var(--sm-space-4);
+  right: var(--sm-space-4);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #000;
+  color: #fff;
+}
+
+.sm-theme:not([data-theme-choice="light"]) .sm-theme-check {
+  background: #fff;
+  color: #000;
+}
+
+.sm-theme:not(:has(input:checked)) .sm-theme-check {
+  display: none;
 }
 
 /* A native checkbox drawn as a switch; role="switch" keeps it announced. */
 .sm-switch {
   appearance: none;
   position: relative;
-  width: 36px;
-  height: 20px;
+  flex: none;
+  width: 68px;
+  height: 38px;
   margin: 0;
-  border: var(--sm-line) solid var(--sm-rule-strong);
+  border: 0;
   border-radius: var(--sm-radius-round);
-  background: var(--sm-paper);
+  background: var(--sm-inset);
+  box-shadow: inset 0 0 0 1px var(--sm-control-border);
   cursor: pointer;
-  transition: background-color var(--sm-duration-control) var(--sm-ease);
+  transition: background-color var(--sm-duration-control);
 }
 
 .sm-switch::after {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: var(--sm-radius-round);
-  background: var(--sm-muted);
+  top: 5px;
+  left: 5px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--sm-ink);
   transition: transform var(--sm-duration-control) var(--sm-ease);
 }
 
 .sm-switch:checked {
-  background: var(--sm-ink);
-  border-color: var(--sm-ink);
+  background: var(--sm-accent);
 }
 
 .sm-switch:checked::after {
   background: var(--sm-paper);
-  transform: translateX(16px);
+  transform: translateX(30px);
 }
 
 .sm-about {
   display: grid;
-  grid-template-columns: auto auto;
-  gap: var(--sm-space-1) var(--sm-space-4);
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sm-space-1) var(--sm-space-6);
   margin: 0;
-  font-size: var(--sm-type-num-sm);
 }
 
 .sm-about dt {
@@ -84,10 +154,4 @@
 
 .sm-about dd {
   margin: 0;
-}
-
-@media (max-width: 719px) {
-  .sm-setting {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

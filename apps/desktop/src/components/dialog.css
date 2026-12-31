@@ -1,4 +1,4 @@
-/* Modal dialog (PDS §2 "Dialog"). */
+/* Modal dialog. */
 .sm-dialog-scrim {
   position: fixed;
   inset: 0;
@@ -10,21 +10,19 @@
 }
 
 .sm-dialog {
-  /* Quiet rules are tuned for paper and vanish on the raised surface. */
-  --sm-rule-quiet: var(--sm-rule);
   display: flex;
   flex-direction: column;
   gap: var(--sm-space-4);
-  width: min(400px, 100%);
+  width: min(420px, 100%);
   max-height: 80vh;
-  padding: var(--sm-space-4) var(--sm-space-6) var(--sm-space-6);
+  padding: var(--sm-space-5) var(--sm-space-6) var(--sm-space-6);
+  border-radius: var(--sm-radius-panel);
   background: var(--sm-raised);
-  border: var(--sm-line) solid var(--sm-rule);
   box-shadow: var(--sm-shadow-float);
 }
 
 .sm-dialog[data-wide] {
-  width: min(520px, 100%);
+  width: min(560px, 100%);
 }
 
 .sm-dialog:focus {
@@ -39,9 +37,10 @@
 }
 
 .sm-dialog-title {
-  font-family: var(--sm-font-display);
   font-size: var(--sm-type-section);
-  font-weight: var(--sm-weight-regular);
+  line-height: var(--sm-leading-heading);
+  letter-spacing: var(--sm-tracking-headline);
+  font-weight: var(--sm-weight-bold);
   overflow-wrap: anywhere;
 }
 
@@ -49,7 +48,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--sm-space-2);
-  font-size: var(--sm-type-small);
   color: var(--sm-muted);
 }
 
