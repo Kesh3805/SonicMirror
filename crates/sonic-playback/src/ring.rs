@@ -5,7 +5,9 @@
 //! or seek starts a new *generation*; blocks of an older one are discarded, so
 //! audio from a superseded request can never be heard.
 
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering};
+
+use crate::monitor::Band;
 
 /// One stereo output frame.
 pub type Frame = [f32; 2];
@@ -55,6 +57,8 @@ const GENERATION_MASK: u32 = (1 << (64 - POSITION_BITS)) - 1;
 pub struct Shared {
     playing: AtomicBool,
     volume: AtomicU32,
+    /// Index of the frequency band that is heard.
+    band: AtomicU8,
     /// Listen to the second recording of a pair.
     second: AtomicBool,
     /// Fixed linear gain of each recording.
@@ -76,6 +80,7 @@ impl Default for Shared {
         Self {
             playing: AtomicBool::new(false),
             volume: AtomicU32::new(1.0f32.to_bits()),
+            band: AtomicU8::new(0),
             second: AtomicBool::new(false),
             gains: std::array::from_fn(|_| AtomicU32::new(1.0f32.to_bits())),
             generation: AtomicU32::new(0),
@@ -103,6 +108,14 @@ impl Shared {
 
     pub fn volume(&self) -> f32 {
         f32::from_bits(self.volume.load(Ordering::Relaxed))
+    }
+
+    pub fn set_band(&self, band: Band) {
+        self.band.store(band as u8, Ordering::Relaxed);
+    }
+
+    pub fn band(&self) -> Band {
+        Band::from_index(self.band.load(Ordering::Relaxed))
     }
 
     /// Choose which recording of a pair is heard.

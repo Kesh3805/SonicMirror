@@ -4,6 +4,7 @@ use std::hash::{BuildHasher, Hasher};
 use serde::Deserialize;
 
 use crate::actor::Command;
+use crate::monitor::Band;
 use crate::state::{Pair, PassageMs, Track};
 
 /// Transport actions as the interface sends them.
@@ -30,6 +31,10 @@ pub enum Control {
     SetVolume {
         volume: f32,
     },
+    /// Hear only one frequency band.
+    SetBand {
+        band: Band,
+    },
     /// Hear the other recording of a pair, at the same position.
     Switch,
     /// Say which recording is which in a blind pair.
@@ -47,6 +52,7 @@ impl From<Control> for Command {
             Control::SetPassage { passage } => Self::SetPassage(passage),
             Control::SetLooping { looping } => Self::SetLooping(looping),
             Control::SetVolume { volume } => Self::SetVolume(volume),
+            Control::SetBand { band } => Self::SetBand(band),
             Control::Switch => Self::Switch,
             Control::Reveal => Self::Reveal,
         }

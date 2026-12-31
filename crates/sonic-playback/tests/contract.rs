@@ -1,7 +1,7 @@
 //! The JSON exchanged with the interface (`apps/desktop/src/ipc/types.ts`).
 
 use serde_json::{from_value, json};
-use sonic_playback::{Command, Control, Pair, PairOptions, PassageMs, Player, Track};
+use sonic_playback::{Band, Command, Control, Pair, PairOptions, PassageMs, Player, Track};
 
 #[test]
 fn controls_parse_as_the_interface_sends_them() {
@@ -33,6 +33,10 @@ fn controls_parse_as_the_interface_sends_them() {
         (
             json!({"type": "setVolume", "volume": 0.5}),
             Command::SetVolume(0.5),
+        ),
+        (
+            json!({"type": "setBand", "band": "low"}),
+            Command::SetBand(Band::Low),
         ),
         (json!({"type": "switch"}), Command::Switch),
         (json!({"type": "reveal"}), Command::Reveal),
@@ -99,6 +103,7 @@ fn a_running_player_publishes_state_the_interface_can_read() {
             "passage": null,
             "looping": true,
             "volume": 1.0,
+            "band": "full",
             "underruns": 0,
             "error": {
                 "code": "playback.no_device",

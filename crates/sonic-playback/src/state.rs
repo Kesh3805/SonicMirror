@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use sonic_core::media::MediaError;
 
+use crate::monitor::Band;
+
 /// A catalogued recording to play. The path never leaves the native side.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Track {
@@ -115,6 +117,8 @@ pub struct PlaybackState {
     pub looping: bool,
     /// Slider position, 0 to 1.
     pub volume: f32,
+    /// The frequency band that is heard; stays until it is reset.
+    pub band: Band,
     /// Times decoded audio ran out, since the output opened.
     pub underruns: u64,
     pub error: Option<ErrorInfo>,

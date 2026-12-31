@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 use common::{FIXTURES, RATE, Scratch, fixture, largest_step};
-use sonic_playback::{Feeder, Frame, Mixer, Passage, Shared, deck};
+use sonic_playback::{Band, Feeder, Frame, Mixer, Passage, Shared, deck};
 
 // Aborts the test if anything allocates inside `assert_no_alloc`.
 #[global_allocator]
@@ -264,6 +264,79 @@ fn volume_changes_glide() {
 
 /// The fixtures are a 440 Hz sine at 0.5: at 48 kHz it never moves more than
 /// 0.029 per frame, so a click at a seek would stand out.
+#[test]
+fn one_band_is_heard_and_full_range_is_untouched() {
+    let dir = Scratch::new("band");
+    // 50 Hz, 1 kHz and 10 kHz at once, a quarter of full scale each.
+    let part =
+        |hz: f64, i: u32| 0.25 * (std::f64::consts::TAU * hz * f64::from(i) / 48_000.0).sin();
+    #[allow(clippy::cast_possible_truncation)]
+    let sum: Vec<f32> = (0..240_000)
+        .map(|i| (part(50.0, i) + part(1_000.0, i) + part(10_000.0, i)) as f32)
+        .collect();
+    let path = dir.wav("tones.wav", &sum, RATE);
+    let mut rig = Rig::new();
+    rig.feeder.load(&path).unwrap();
+    rig.render(4_800);
+    // Strength of a tone in a stretch of output, relative to the file.
+    let strength = |out: &[Frame], hz: f64| {
+        let (mut re, mut im) = (0.0, 0.0);
+        for (i, frame) in out.iter().enumerate() {
+            #[allow(clippy::cast_precision_loss)]
+            let turn = std::f64::consts::TAU * hz * i as f64 / 48_000.0;
+            re += f64::from(frame[0]) * turn.cos();
+            im += f64::from(frame[0]) * turn.sin();
+        }
+        #[allow(clippy::cast_precision_loss)]
+        let scale = 2.0 / out.len() as f64 / 0.25;
+        re.hypot(im) * scale
+    };
+    for (band, heard) in [
+        (Band::Low, 50.0),
+        (Band::Mid, 1_000.0),
+        (Band::High, 10_000.0),
+    ] {
+        rig.shared.set_band(band);
+        rig.render(9_600);
+        let out = rig.render(9_600);
+        for hz in [50.0, 1_000.0, 10_000.0] {
+            let level = strength(&out, hz);
+            if hz.total_cmp(&heard).is_eq() {
+                assert!((level - 1.0).abs() < 0.05, "{band:?}: {hz} Hz at {level}");
+            } else {
+                assert!(level < 0.04, "{band:?}: {hz} Hz leaks at {level}");
+            }
+        }
+    }
+    rig.shared.set_band(Band::Full);
+    rig.render(480);
+    let at = usize::try_from(rig.position().unwrap()).unwrap();
+    for (i, frame) in rig.render(4_800).iter().enumerate() {
+        assert!((frame[0] - sum[at + i]).abs() < EPS);
+    }
+}
+
+#[test]
+fn changing_the_band_never_clicks() {
+    let dir = Scratch::new("band-click");
+    #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+    let tone: Vec<f32> = (0..96_000)
+        .map(|i| (0.5 * (std::f64::consts::TAU * 100.0 * f64::from(i) / 48_000.0).sin()) as f32)
+        .collect();
+    let mut rig = Rig::new();
+    rig.feeder.load(&dir.wav("low.wav", &tone, RATE)).unwrap();
+    let mut out = rig.render(2_000);
+    for band in [Band::High, Band::Low, Band::Full, Band::Mid, Band::Full].repeat(4) {
+        rig.shared.set_band(band);
+        // Less than a crossfade apart, too.
+        out.extend(rig.render(170));
+        out.extend(rig.render(1_000));
+    }
+    // The tone itself moves 0.0066 per frame; a crossfade adds one fade step.
+    let step = largest_step(&out);
+    assert!(step < 0.0066 + 2.0 * FADE_STEP, "{step}");
+}
+
 #[test]
 fn sweeping_across_every_codec_is_clean() {
     let mut rig = Rig::new();

@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use rtrb::Consumer;
 
+use crate::monitor::{Band, Monitor};
 use crate::ring::{Block, Frame, Shared};
 
 /// Fade applied around every interruption.
@@ -26,6 +27,7 @@ struct Wanted {
     volume: f32,
     second: f32,
     gains: [f32; 2],
+    band: Band,
 }
 
 /// Renders one deck: a recording, or two locked together of which one is heard.
@@ -47,6 +49,7 @@ pub struct Mixer {
     /// Last source frame of each recording, held while fading out when nothing
     /// else is left.
     held: [Frame; 2],
+    monitor: Monitor,
     /// Enough audio was queued to start this run.
     primed: bool,
     /// The final block has been consumed.
@@ -57,6 +60,7 @@ impl Mixer {
     pub fn new(ring: Consumer<Block>, shared: Arc<Shared>, sample_rate: u32) -> Self {
         #[allow(clippy::cast_precision_loss)]
         let rate = sample_rate.max(1) as f32;
+        let fade_step = 1.0 / (FADE_SECONDS * rate).max(1.0);
         Self {
             ring,
             volume: shared.volume(),
@@ -65,11 +69,12 @@ impl Mixer {
             current: None,
             cursor: 0,
             fade: 0.0,
-            fade_step: 1.0 / (FADE_SECONDS * rate).max(1.0),
+            fade_step,
             volume_step: 1.0 / (VOLUME_SECONDS * rate).max(1.0),
             second: 0.0,
             gains: [1.0; 2],
             held: [[0.0; 2]; 2],
+            monitor: Monitor::new(rate, fade_step),
             primed: false,
             finished: false,
         }
@@ -83,6 +88,7 @@ impl Mixer {
             volume: self.shared.volume(),
             second: f32::from(u8::from(self.shared.second())),
             gains: self.shared.gains(),
+            band: self.shared.band(),
         };
         for slot in out.iter_mut() {
             *slot = self.next(&wanted);
@@ -114,11 +120,12 @@ impl Mixer {
         } else {
             (self.fade + self.fade_step).min(1.0)
         };
-        let gain = self.fade * self.volume;
         let [a, b] = self.held;
-        let of_a = gain * self.gains[0] * (1.0 - self.second);
-        let of_b = gain * self.gains[1] * self.second;
-        std::array::from_fn(|side| a[side] * of_a + b[side] * of_b)
+        let of_a = self.gains[0] * (1.0 - self.second);
+        let of_b = self.gains[1] * self.second;
+        let mix = std::array::from_fn(|side| a[side] * of_a + b[side] * of_b);
+        let gain = self.fade * self.volume;
+        self.monitor.next(mix, wanted.band).map(|x| x * gain)
     }
 
     /// Switch to the wanted generation, dropping everything queued for older
@@ -126,6 +133,7 @@ impl Mixer {
     fn adopt(&mut self, wanted: &Wanted) {
         self.second = wanted.second;
         self.gains = wanted.gains;
+        self.monitor.reset(wanted.band);
         self.current = None;
         self.cursor = 0;
         self.primed = false;

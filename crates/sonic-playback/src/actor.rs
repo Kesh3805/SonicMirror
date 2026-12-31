@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::feeder::{Feeder, Passage};
+use crate::monitor::Band;
 use crate::ring::Shared;
 use crate::state::{
     ErrorInfo, Pair, PairState, PassageMs, PlaybackError, PlaybackState, Side, Status, Track,
@@ -63,6 +64,8 @@ pub enum Command {
     SetPassage(Option<PassageMs>),
     SetLooping(bool),
     SetVolume(f32),
+    /// Hear only one frequency band, of whatever plays, until it is reset.
+    SetBand(Band),
 }
 
 /// An audio output the actor can open.
@@ -189,6 +192,7 @@ pub struct Actor<O> {
     ended: bool,
     error: Option<ErrorInfo>,
     volume: f32,
+    band: Band,
     revision: u64,
     quiet_since: Option<Instant>,
 }
@@ -229,7 +233,7 @@ fn coalesce(batch: Vec<Command>) -> Vec<Command> {
         .into_iter()
         .enumerate()
         .filter(|(i, c)| match c {
-            Command::SetVolume(_) => true,
+            Command::SetVolume(_) | Command::SetBand(_) => true,
             Command::Seek { .. } => {
                 last_load.is_none_or(|l| *i > l) && last_jump.is_none_or(|j| *i >= j)
             }
@@ -250,6 +254,7 @@ impl<O: Output> Actor<O> {
             ended: false,
             error: None,
             volume: 1.0,
+            band: Band::Full,
             revision: 0,
             quiet_since: None,
         }
@@ -349,6 +354,13 @@ impl<O: Output> Actor<O> {
                 }
                 Ok(())
             }
+            Command::SetBand(band) => {
+                self.band = band;
+                if let Some(d) = &self.deck {
+                    d.shared.set_band(band);
+                }
+                Ok(())
+            }
         }
     }
 
@@ -399,6 +411,7 @@ impl<O: Output> Actor<O> {
         if self.deck.is_none() {
             let shared = Arc::new(Shared::default());
             shared.set_volume(gain(self.volume));
+            shared.set_band(self.band);
             let lost = Arc::new(AtomicBool::new(false));
             let feeder = self.output.open(&shared, &lost)?;
             self.deck = Some(Deck {
@@ -593,6 +606,7 @@ impl<O: Output> Actor<O> {
             passage: current.and_then(|c| c.passage),
             looping: current.is_some_and(|c| c.looping),
             volume: self.volume,
+            band: self.band,
             underruns: self.deck.as_ref().map_or(0, |d| d.shared.underruns()),
             error: self.error.clone(),
         }
@@ -677,6 +691,7 @@ impl Player {
             passage: None,
             looping: false,
             volume: 1.0,
+            band: Band::Full,
             underruns: 0,
             error: None,
         }));
