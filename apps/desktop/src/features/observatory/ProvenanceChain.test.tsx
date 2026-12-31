@@ -34,6 +34,15 @@ describe("ProvenanceChain", () => {
     expect(screen.queryByText(/STFT|2048/)).not.toBeInTheDocument();
   });
 
+  it("says when another version measured the track", () => {
+    const { rerender } = render(
+      <ProvenanceChain analysis={analysis} currentSchema="features/0.2.0" />,
+    );
+    expect(screen.queryByText(/another version/)).not.toBeInTheDocument();
+    rerender(<ProvenanceChain analysis={analysis} currentSchema="features/0.4.0" />);
+    expect(screen.getByText(/Import its folder again/)).toBeInTheDocument();
+  });
+
   it("says plainly when there is no analysis", () => {
     render(<ProvenanceChain analysis={null} />);
     expect(screen.getByText("not analyzed")).toBeInTheDocument();

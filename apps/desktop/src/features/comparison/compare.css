@@ -260,7 +260,7 @@ span.sm-compare-reason {
   letter-spacing: var(--sm-tracking-headline);
 }
 
-.sm-compare-vector td {
+.sm-compare-vector > td {
   padding-top: 0;
 }
 

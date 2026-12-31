@@ -2,12 +2,14 @@
 // honest explanations (PRD OBS-006). Explanations state limitations rather
 // than overclaiming what a number means.
 
-export type FeatureGroup = "Levels" | "Spectrum" | "Rhythm" | "Technical";
+export type FeatureGroup = "Levels" | "Hearing" | "Spectrum" | "Rhythm" | "Technical";
 
 export type FeatureFormat =
   | "decibels"
   | "frequency"
   | "ratio"
+  | "share"
+  | "perceived"
   | "seconds"
   | "count"
   | "bpm"
@@ -19,9 +21,17 @@ export interface FeatureInfo {
   group: FeatureGroup;
   format: FeatureFormat;
   explanation: string;
+  /** What each value of a vector stands for. Numbered c0, c1, … without it. */
+  components?: string[];
+  /** What a vector is counted in; coefficients without it. */
+  counted?: string;
   /** The group's single hero value. Technical has none. */
   hero?: true;
 }
+
+/** Said of every value that depends on how loud the recording is played. */
+const ASSUMED_LEVEL =
+  "A file does not say how loud it is played, so a full-scale sine is assumed to reach 100 dB SPL.";
 
 export const FEATURE_CATALOG: Record<string, FeatureInfo> = {
   integrated_loudness: {
@@ -53,12 +63,50 @@ export const FEATURE_CATALOG: Record<string, FeatureInfo> = {
     explanation:
       "The largest absolute sample value on any channel. True peaks between samples can be slightly higher.",
   },
+  true_peak_dbtp: {
+    label: "True peak",
+    group: "Levels",
+    format: "decibels",
+    explanation:
+      "The highest level the waveform reaches between its samples too, estimated by 4× oversampling. Above 0 dBTP a converter or an encoder may clip.",
+  },
   crest_factor_db: {
     label: "Crest factor",
     group: "Levels",
     format: "decibels",
     explanation:
       "Peak minus RMS. Higher values suggest more dynamic, transient material; heavily compressed masters tend to be lower.",
+  },
+  loudness_n5: {
+    label: "Loudness, loudest moments",
+    group: "Hearing",
+    format: "perceived",
+    hero: true,
+    explanation:
+      `Loudness on a scale where twice the number sounds twice as loud, exceeded during 5% of the recording. ${ASSUMED_LEVEL} Zwicker's stationary method (ISO 532-1), applied to frames of about 0.2 s; it is not a certified measurement.`,
+  },
+  sharpness_mean: {
+    label: "Sharpness",
+    group: "Hearing",
+    format: "perceived",
+    explanation:
+      `How much of the loudness lies high up, averaged over the audible moments (DIN 45692). A narrow noise at 1 kHz has 1 acum; hissing sounds have more. ${ASSUMED_LEVEL}`,
+  },
+  roughness_mean: {
+    label: "Roughness",
+    group: "Hearing",
+    format: "perceived",
+    explanation:
+      `How strongly the sound flutters 20 to 300 times a second, as distortion and closely spaced notes do (Daniel and Weber). A fully modulated 1 kHz tone has 1 asper. Measured on a mono mix, on every second stretch of 0.2 s. ${ASSUMED_LEVEL}`,
+  },
+  specific_loudness_mean: {
+    label: "Loudness by pitch region",
+    group: "Hearing",
+    format: "vector",
+    counted: "Bark regions",
+    components: Array.from({ length: 24 }, (_, z) => `${z}–${z + 1} Bark`),
+    explanation:
+      `Where along the inner ear the loudness arises, low to high, averaged over the recording. One Bark is the width of one region the ear hears as a unit. ${ASSUMED_LEVEL}`,
   },
   spectral_centroid_mean: {
     label: "Spectral centroid",
@@ -99,6 +147,44 @@ export const FEATURE_CATALOG: Record<string, FeatureInfo> = {
     format: "ratio",
     explanation:
       "How much the spectrum's shape changes from one analysis frame to the next, on a 0–1.41 scale.",
+  },
+  spectral_contrast_mean: {
+    label: "Spectral contrast",
+    group: "Spectrum",
+    format: "vector",
+    counted: "octave bands",
+    components: [
+      "Below 200 Hz",
+      "200–400 Hz",
+      "400–800 Hz",
+      "0.8–1.6 kHz",
+      "1.6–3.2 kHz",
+      "3.2–6.4 kHz",
+      "6.4–11 kHz",
+    ],
+    explanation:
+      "How far the strongest parts of each octave stand above the weakest, in dB. Large where single tones stand out, small for noise and dense textures.",
+  },
+  harmonic_energy_ratio: {
+    label: "Harmonic share",
+    group: "Spectrum",
+    format: "share",
+    explanation:
+      "The share of energy that stays at one pitch over time. Derived by median filtering, below 11 kHz: an estimate, not a stem of the recording.",
+  },
+  percussive_energy_ratio: {
+    label: "Percussive share",
+    group: "Spectrum",
+    format: "share",
+    explanation:
+      "The share of energy in short sounds that cover many pitches at once. Derived by median filtering, below 11 kHz: an estimate, not a stem of the recording.",
+  },
+  residual_energy_ratio: {
+    label: "Residual share",
+    group: "Spectrum",
+    format: "share",
+    explanation:
+      "The share of energy that is clearly neither held nor struck, such as noise. The three shares add up to 100%.",
   },
   mfcc_mean: {
     label: "MFCC mean",
@@ -142,7 +228,7 @@ export const FEATURE_CATALOG: Record<string, FeatureInfo> = {
   },
 };
 
-export const GROUP_ORDER: FeatureGroup[] = ["Levels", "Spectrum", "Rhythm", "Technical"];
+export const GROUP_ORDER: FeatureGroup[] = ["Levels", "Hearing", "Spectrum", "Rhythm", "Technical"];
 
 /** Human-readable reasons for diagnostic codes. */
 export const UNAVAILABLE_REASONS: Record<string, string> = {
@@ -151,6 +237,9 @@ export const UNAVAILABLE_REASONS: Record<string, string> = {
   signal_shorter_than_frame: "The recording is too short to analyze.",
   single_frame: "Too short to measure change over time.",
   non_finite_value: "The calculation did not produce a valid number.",
+  signal_shorter_than_separation_window: "Too short to separate (under 0.8 s).",
+  band_without_energy: "At least one octave holds no sound, so it has no contrast.",
+  below_hearing_threshold: "Too quiet to be heard at the assumed playback level.",
   below_absolute_gate: "Too quiet to measure loudness (below −70 LUFS).",
   signal_shorter_than_block: "Too short to measure loudness (under 0.4 s).",
   signal_shorter_than_short_term_window: "Too short to measure loudness range (under 3 s).",

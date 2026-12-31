@@ -11,6 +11,8 @@ export interface AudioFeature {
   algorithmVersion: string;
   confidence?: number;
   diagnosticCode?: string;
+  /** What the value takes for granted, such as an assumed playback level. */
+  conditions?: string;
 }
 
 export interface TrackRecord {

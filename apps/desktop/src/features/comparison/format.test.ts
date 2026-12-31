@@ -47,6 +47,14 @@ describe("comparison formatting", () => {
     expect(joinUnit(formatDifference(lra)!)).toBe(t("+0.4 LU"));
   });
 
+  it("shows shares in percent and their difference in points", () => {
+    const share = m({ featureKey: "harmonic_energy_ratio", unit: "ratio", difference: -0.25 });
+    expect(joinUnit(formatValue(share, 0.734))).toBe(t("73 %"));
+    expect(joinUnit(formatDifference(share)!)).toBe(t("−25 points"));
+    const sone = m({ featureKey: "loudness_n5", unit: "sone", difference: 3 });
+    expect(joinUnit(formatDifference(sone)!)).toBe(t("+3.00 sone"));
+  });
+
   it("has no scalar difference for vectors or missing values", () => {
     expect(formatDifference(m({ difference: null }))).toBeNull();
     expect(formatDifference(m({ featureKey: "mfcc_mean", difference: [1, -1] }))).toBeNull();

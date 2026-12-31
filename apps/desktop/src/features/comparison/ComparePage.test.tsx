@@ -152,7 +152,7 @@ describe("ComparePage", () => {
     expect(screen.getByText("1 000 Hz")).toBeInTheDocument();
     expect(screen.getByText("+2.5 LU")).toBeInTheDocument();
     expect(screen.getByText("No steady pulse was found with enough confidence.")).toBeInTheDocument();
-    expect(screen.getByText("mfcc mean by coefficient", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("mfcc mean, value by value", { exact: false })).toBeInTheDocument();
     expect(compare).toHaveBeenCalledWith("a", "b");
 
     const distance = screen.getByRole("region", { name: "Acoustic distance" });

@@ -34,6 +34,8 @@ const DECIMALS: Record<FeatureInfo["format"], number> = {
   decibels: 1,
   frequency: 0,
   ratio: 3,
+  share: 0,
+  perceived: 2,
   seconds: 1,
   count: 0,
   bpm: 0,
@@ -52,6 +54,9 @@ function unitFor(info: FeatureInfo, unit: string | null, difference: boolean): s
       return "Hz";
     case "seconds":
       return "s";
+    case "share":
+      // A difference of shares is in points, not in percent of either.
+      return difference ? "points" : "%";
     case "bpm":
       // An interpolated autocorrelation peak: whole numbers, marked as an estimate.
       return difference ? "BPM" : "BPM est.";
@@ -63,19 +68,20 @@ function unitFor(info: FeatureInfo, unit: string | null, difference: boolean): s
 /** A raw measurement in its own unit. Vectors show their length. */
 export function formatValue(m: ComparisonMeasurement, value: number | number[] | null): Shown {
   if (value === null) return { value: UNKNOWN, unit: "" };
-  if (Array.isArray(value)) return { value: String(value.length), unit: "coefficients" };
+  if (Array.isArray(value)) return { value: String(value.length), unit: infoFor(m.featureKey).counted ?? "coefficients" };
   const info = infoFor(m.featureKey);
+  const scale = info.format === "share" ? 100 : 1;
   return {
-    value: formatNumber(value, DECIMALS[info.format]),
+    value: formatNumber(value * scale, DECIMALS[info.format]),
     unit: unitFor(info, m.unit, false),
   };
 }
 
 /** `B − A`, always signed so the direction is never implied by colour alone. */
 export function formatDifference(m: ComparisonMeasurement): Shown | null {
-  const d = m.difference;
-  if (d === null || Array.isArray(d)) return null;
+  if (m.difference === null || Array.isArray(m.difference)) return null;
   const info = infoFor(m.featureKey);
+  const d = m.difference * (info.format === "share" ? 100 : 1);
   const body = formatNumber(d, DECIMALS[info.format]);
   const zero = Number(Math.abs(d).toFixed(DECIMALS[info.format])) === 0;
   return {

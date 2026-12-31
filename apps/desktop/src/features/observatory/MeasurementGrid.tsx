@@ -18,7 +18,7 @@ import "./measurements.css";
 
 export function display(feature: AudioFeature, info: FeatureInfo): { value: string; unit: string } {
   if (feature.status === "valid" && Array.isArray(feature.value) && info.format === "vector") {
-    return { value: String(feature.value.length), unit: "coefficients" };
+    return { value: String(feature.value.length), unit: info.counted ?? "coefficients" };
   }
   if (feature.status !== "valid" || typeof feature.value !== "number") {
     return { value: UNKNOWN, unit: "" };
@@ -31,6 +31,10 @@ export function display(feature: AudioFeature, info: FeatureInfo): { value: stri
       return formatFrequency(v);
     case "ratio":
       return { value: formatRatio(v), unit: "" };
+    case "share":
+      return { value: formatRatio(v * 100, 0), unit: "%" };
+    case "perceived":
+      return { value: formatRatio(v, v >= 10 ? 1 : 2), unit: feature.unit ?? "" };
     case "seconds":
       return { value: formatDuration(v * 1000), unit: "" };
     case "count":
@@ -47,13 +51,13 @@ export function display(feature: AudioFeature, info: FeatureInfo): { value: stri
 }
 
 /** Every component of a vector feature, so nothing is summarized away. */
-function VectorTable({ values }: { values: number[] }) {
+function VectorTable({ values, names }: { values: number[]; names: string[] | undefined }) {
   return (
     <table className="sm-vector-table">
       <tbody>
         {values.map((v, i) => (
           <tr key={i}>
-            <th scope="row">c{i}</th>
+            <th scope="row">{names?.[i] ?? `c${i}`}</th>
             <td>{formatRatio(v, 2)}</td>
           </tr>
         ))}
@@ -118,6 +122,10 @@ function Measurement({
         </p>
       )}
 
+      {valid && feature.conditions && (
+        <p className="sm-metric-qualifier">at an assumed playback level</p>
+      )}
+
       {valid && hero && <p className="sm-metric-gloss">{firstSentence(info.explanation)}</p>}
 
       {valid && feature.key === "integrated_loudness" && typeof feature.value === "number" && (
@@ -137,8 +145,10 @@ function Measurement({
       {open && (
         <div id={methodId} className="sm-metric-method-body">
           <p>{info.explanation}</p>
-          {valid && Array.isArray(feature.value) && <VectorTable values={feature.value} />}
+          {valid && Array.isArray(feature.value) && feature.unit && <p>in {feature.unit}</p>}
+          {valid && Array.isArray(feature.value) && <VectorTable values={feature.value} names={info.components} />}
           <p>algorithm {feature.algorithmVersion}</p>
+          {feature.conditions && <p>assumes {feature.conditions}</p>}
         </div>
       )}
     </div>
