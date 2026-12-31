@@ -3,12 +3,13 @@
 // between updates while audio is actually running (SAD §49).
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ipc, isApplicationError, isNativeRuntime, onPlaybackState } from "../../ipc/client";
-import type { Passage, PlaybackControl, PlaybackState } from "../../ipc/types";
+import type { PairOptions, Passage, PlaybackControl, PlaybackState } from "../../ipc/types";
 
 export const IDLE: PlaybackState = {
   revision: 0,
   status: "idle",
   track: null,
+  pair: null,
   positionMs: 0,
   durationMs: null,
   passage: null,
@@ -113,6 +114,13 @@ export const player = {
   play(trackId: string, options: PlayOptions = {}) {
     ipc.loadPlayback(trackId, options).catch(failed);
   },
+  /** Play two tracks on one timeline. */
+  playPair(a: string, b: string, options: PairOptions = {}) {
+    ipc.loadPair(a, b, options).catch(failed);
+  },
+  /** Hear the other recording of the pair, at the same position. */
+  switchSide: () => control({ type: "switch" }),
+  reveal: () => control({ type: "reveal" }),
   toggle: () => control({ type: "toggle" }),
   stop: () => control({ type: "stop" }),
   seek(positionMs: number) {
@@ -128,6 +136,6 @@ export const player = {
   },
 };
 
-function positionNow(): number {
+export function positionNow(): number {
   return positionAfter(snapshot.state, performance.now() - snapshot.at);
 }
