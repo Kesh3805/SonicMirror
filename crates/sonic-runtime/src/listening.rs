@@ -3,20 +3,13 @@
 
 use std::sync::atomic::AtomicBool;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use sonic_catalog::TrackRecord;
+pub use sonic_core::levels::Stretch;
 use sonic_core::levels::{Levels, Match, matching, measure};
 
 use crate::library::{LibraryService, Result, RuntimeError};
 use crate::scan::open_stream;
-
-/// A stretch of the pair's timeline, which is the first track's.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Stretch {
-    pub start_ms: f64,
-    pub end_ms: f64,
-}
 
 /// Levels of both recordings over the stretch that is compared.
 #[derive(Debug, Clone, PartialEq, Serialize)]
