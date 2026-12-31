@@ -4,6 +4,9 @@
 //! A sample peak is only the largest stored value. The analog signal passes
 //! through points in between, and can be higher there by 3 dB or more.
 
+use super::level::to_dbfs;
+use crate::domain::AudioFeature;
+
 /// Version of the estimator. Bump when results can change.
 pub const ALGORITHM_VERSION: &str = "truepeak/1.0.0";
 
@@ -22,12 +25,22 @@ pub struct TruePeakMeter {
     history: Vec<[f32; 2 * TAPS]>,
     cursor: usize,
     peak: f32,
+    /// The most a filter can raise the largest sample in its window.
+    most_gain: f32,
+    /// Per channel, how many samples in a row were too small to matter.
+    small: Vec<usize>,
 }
 
 impl TruePeakMeter {
     pub fn new(channels: usize) -> Self {
+        let phases: [[f32; TAPS]; OVERSAMPLING - 1] =
+            std::array::from_fn(|p| kernel((p + 1) as f64 / OVERSAMPLING as f64));
+        let gains = phases.map(|p| p.iter().map(|h| h.abs()).sum::<f32>());
         Self {
-            phases: std::array::from_fn(|p| kernel((p + 1) as f64 / OVERSAMPLING as f64)),
+            phases,
+            // Rounded up a little, so that skipping never changes a result.
+            most_gain: 1.001 * gains.iter().fold(1.0, |m, g| g.max(m)),
+            small: vec![TAPS; channels.max(1)],
             history: vec![[0.0; 2 * TAPS]; channels.max(1)],
             cursor: 0,
             peak: 0.0,
@@ -37,13 +50,22 @@ impl TruePeakMeter {
     /// Feed interleaved samples.
     pub fn push(&mut self, interleaved: &[f32]) {
         for frame in interleaved.chunks_exact(self.history.len()) {
-            for (history, &x) in self.history.iter_mut().zip(frame) {
+            let channels = self.history.iter_mut().zip(&mut self.small);
+            for ((history, small), &x) in channels.zip(frame) {
                 history[self.cursor] = x;
                 history[self.cursor + TAPS] = x;
+                *small = if x.abs() * self.most_gain <= self.peak {
+                    *small + 1
+                } else {
+                    0
+                };
+                if *small >= TAPS {
+                    continue;
+                }
                 let window = &history[self.cursor + 1..=self.cursor + TAPS];
                 let mut peak = self.peak.max(x.abs());
                 for phase in &self.phases {
-                    let y: f32 = phase.iter().zip(window).map(|(h, x)| h * x).sum();
+                    let y = dot(phase, window);
                     peak = peak.max(y.abs());
                 }
                 self.peak = peak;
@@ -59,6 +81,28 @@ impl TruePeakMeter {
         self.push(&silence);
         f64::from(self.peak)
     }
+
+    /// The true peak of everything pushed so far.
+    pub fn feature(&mut self) -> AudioFeature {
+        const KEY: &str = "true_peak_dbtp";
+        let unit = Some("dBTP");
+        match to_dbfs(self.peak()) {
+            Some(db) => AudioFeature::scalar(KEY, db, unit, ALGORITHM_VERSION),
+            None => AudioFeature::unavailable(KEY, unit, ALGORITHM_VERSION, "digital_silence"),
+        }
+    }
+}
+
+/// Sum of products, added up in eight lanes so that it can be vectorized.
+fn dot(a: &[f32; TAPS], b: &[f32]) -> f32 {
+    let mut lanes = [0.0f32; 8];
+    let (a, b) = (a.as_chunks::<8>().0, b.as_chunks::<8>().0);
+    for (a, b) in a.iter().zip(b) {
+        for ((lane, a), b) in lanes.iter_mut().zip(a).zip(b) {
+            *lane += a * b;
+        }
+    }
+    lanes.iter().sum()
 }
 
 /// Coefficients for the point a fraction `at` of a sample after the middle.
@@ -123,6 +167,28 @@ mod tests {
                 let read = db(&tone(f, phase), 1);
                 assert!((-0.4..0.2).contains(&read), "{f} at {phase}: {read}");
             }
+        }
+    }
+
+    /// Leaving out stretches that cannot hold the peak must not lose it.
+    #[test]
+    fn skipping_quiet_stretches_changes_nothing() {
+        let mut state = 1u32;
+        for loud in [0.2f32, 0.5, 0.9] {
+            let s: Vec<f32> = (0..20_000)
+                .map(|i| {
+                    state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    let x = (state >> 16) as f32 / 32_768.0 - 1.0;
+                    x * if i / 700 % 5 == 0 { loud } else { 0.3 }
+                })
+                .collect();
+            let mut m = TruePeakMeter::new(1);
+            m.push(&s);
+            let mut every = m.clone();
+            every.peak = 0.0;
+            every.most_gain = f32::INFINITY;
+            every.push(&s);
+            assert_eq!(m.peak(), every.peak());
         }
     }
 

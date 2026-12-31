@@ -5,9 +5,13 @@
 //! ```text
 //! decoder ─┬─► level accumulator        (native rate, all channels)
 //!          ├─► BS.1770 loudness meter    (native rate, K-weighted per channel)
+//!          ├─► true peak                 (native rate, 4× oversampled)
+//!          ├─► loudness and sharpness    (native rate, power of all channels)
 //!          ├─► waveform envelope         (native rate, channels combined)
 //!          └─► downmix ─► resample ─► spectral analyzer (22,050 Hz mono)
-//!                                         └─► onset envelope ─► tempo
+//!                                  │      ├─► onset envelope ─► tempo
+//!                                  │      └─► contrast, harmonic–percussive shares
+//!                                  └─► roughness
 //! ```
 //!
 //! Cancellation is checked between decoded packets.
@@ -20,10 +24,13 @@ use crate::domain::AudioFeature;
 use crate::dsp::level::LevelAccumulator;
 use crate::dsp::loudness::LoudnessMeter;
 use crate::dsp::resample::{MonoResampler, downmix_mean};
+use crate::dsp::roughness::RoughnessMeter;
 use crate::dsp::spectral::{SpectralAnalyzer, SpectralConfig};
 use crate::dsp::spectrogram::Spectrogram;
 use crate::dsp::tempo::tempo_feature;
+use crate::dsp::truepeak::TruePeakMeter;
 use crate::dsp::waveform::{EnvelopeBuilder, WaveformEnvelope};
+use crate::dsp::zwicker::ZwickerMeter;
 use crate::media::{DecodedStream, MediaError, TechnicalProperties};
 
 /// Version of the analysis engine as a whole. Individual features carry their
@@ -31,7 +38,7 @@ use crate::media::{DecodedStream, MediaError, TechnicalProperties};
 pub const ENGINE_VERSION: &str = "sonic-engine/0.1.0";
 
 /// Version of the set of features the engine produces.
-pub const FEATURE_SCHEMA_VERSION: &str = "features/0.3.0";
+pub const FEATURE_SCHEMA_VERSION: &str = "features/0.4.0";
 
 const TECHNICAL_VERSION: &str = "technical/1.0.0";
 
@@ -103,9 +110,12 @@ pub fn analyze(
     let spectral_config = SpectralConfig::default();
     let mut level = LevelAccumulator::default();
     let mut loudness = LoudnessMeter::new(sample_rate, usize::from(channels));
+    let mut true_peak = TruePeakMeter::new(usize::from(channels));
+    let mut zwicker = ZwickerMeter::new(sample_rate, usize::from(channels));
     let mut envelope = EnvelopeBuilder::new(sample_rate);
     let mut resampler = MonoResampler::new(sample_rate, spectral_config.sample_rate);
-    let mut spectral = SpectralAnalyzer::new(spectral_config);
+    let mut spectral = SpectralAnalyzer::new(spectral_config).with_detail();
+    let mut roughness = RoughnessMeter::new(spectral_config.sample_rate);
     let mut mono = Vec::new();
     let mut frames: u64 = 0;
 
@@ -115,15 +125,19 @@ pub fn analyze(
         }
         level.push(block.samples);
         loudness.push(block.samples);
+        true_peak.push(block.samples);
+        zwicker.push(block.samples);
         envelope.push(block.samples, block.channels);
         downmix_mean(block.samples, block.channels, &mut mono);
         resampler.push(&mono, &mut |b| {
             spectral.push(b);
+            roughness.push(b);
         });
         frames += block.frames() as u64;
     }
     resampler.finish(&mut |b| {
         spectral.push(b);
+        roughness.push(b);
     });
 
     if frames == 0 {
@@ -149,9 +163,13 @@ pub fn analyze(
         ),
     ];
     features.extend(level.features());
+    features.push(true_peak.feature());
     features.extend(loudness.features());
+    features.extend(zwicker.features());
+    features.push(roughness.feature());
     features.extend(spectral.finish());
     features.extend(spectral.mfcc_features());
+    features.extend(spectral.detail_features());
     features.push(tempo_feature(
         spectral.onset_envelope(),
         spectral.frame_rate(),
@@ -261,6 +279,89 @@ mod tests {
                 .filter(|f| f.status != FeatureStatus::Valid)
                 .all(|f| f.value.is_none())
         );
+    }
+
+    fn shares(signal: &[f32]) -> [f64; 3] {
+        let out = run(signal, 1, 44_100);
+        ["harmonic", "percussive", "residual"].map(|k| value(&out, &format!("{k}_energy_ratio")))
+    }
+
+    #[test]
+    fn held_tones_are_harmonic_and_impulses_percussive() {
+        let mut tones = synth::sine(44_100, 4.0, 440.0, 0.2);
+        for (x, y) in tones.iter_mut().zip(synth::sine(44_100, 4.0, 1320.0, 0.1)) {
+            *x += y;
+        }
+        let mut impulses = synth::silence(44_100, 4.0);
+        for i in (5_000..impulses.len()).step_by(22_050) {
+            impulses[i] = 0.9;
+        }
+        let [h, p, r] = shares(&tones);
+        assert!(h > 0.98 && p < 0.01, "tones: {h}, {p}, {r}");
+        let [h, p, r] = shares(&impulses);
+        assert!(p > 0.98 && h < 0.01, "impulses: {h}, {p}, {r}");
+
+        // Together, each part keeps roughly the energy it had alone.
+        let power = |s: &[f32]| s.iter().map(|x| f64::from(x * x)).sum::<f64>();
+        for x in &mut impulses {
+            *x *= 20.0;
+        }
+        // The analysis hears the lower half of an impulse's flat spectrum.
+        let heard = power(&impulses) / 2.0;
+        let expected = heard / (heard + power(&tones));
+        let mixed: Vec<f32> = tones.iter().zip(&impulses).map(|(a, b)| a + b).collect();
+        // Brought back to full scale, so that the file does not clip it.
+        let scale = mixed.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        let mixed: Vec<f32> = mixed.iter().map(|x| x / scale).collect();
+        let [h, p, r] = shares(&mixed);
+        assert!((h + p + r - 1.0).abs() < 1e-9);
+        assert!(
+            (p - expected).abs() < 0.03,
+            "{h}, {p}, {r}; expected {expected}"
+        );
+    }
+
+    #[test]
+    fn noise_is_neither_and_goes_mostly_to_the_residual() {
+        let [h, p, r] = shares(&synth::white_noise(44_100, 4.0, 0.3, 5));
+        assert!(r > 0.5 && (h - p).abs() < 0.1, "{h}, {p}, {r}");
+    }
+
+    #[test]
+    fn every_new_measurement_is_there_and_never_a_silent_zero() {
+        const KEYS: [&str; 9] = [
+            "true_peak_dbtp",
+            "loudness_n5",
+            "specific_loudness_mean",
+            "sharpness_mean",
+            "roughness_mean",
+            "spectral_contrast_mean",
+            "harmonic_energy_ratio",
+            "percussive_energy_ratio",
+            "residual_energy_ratio",
+        ];
+        let find = |out: &AnalysisOutput, key: &str| {
+            let mut found = out.features.iter().filter(|f| f.key == key);
+            let f = found.next().unwrap_or_else(|| panic!("{key}")).clone();
+            assert!(found.next().is_none(), "{key} twice");
+            f
+        };
+        let noise = run(&synth::white_noise(44_100, 3.0, 0.3, 5), 1, 44_100);
+        let silent = run(&synth::silence(44_100, 3.0), 1, 44_100);
+        let brief = run(&synth::sine(44_100, 0.02, 440.0, 0.5), 1, 44_100);
+        for key in KEYS {
+            assert!(find(&noise, key).is_valid(), "{key}");
+            let f = find(&silent, key);
+            assert_eq!(f.status, FeatureStatus::Unavailable, "{key}");
+            assert_eq!(
+                f.diagnostic_code.as_deref(),
+                Some("digital_silence"),
+                "{key}"
+            );
+            let f = find(&brief, key);
+            assert_eq!(f.is_valid(), key == "true_peak_dbtp", "{key}");
+            assert_eq!(f.value.is_some(), f.is_valid());
+        }
     }
 
     #[test]
