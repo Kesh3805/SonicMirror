@@ -2,14 +2,15 @@
 //! operation; none exposes generic filesystem or database access.
 
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 use serde::Serialize;
 use sonic_catalog::{
     CollectionSummary, MembershipChange, StoredAnalysis, StoredScout, TrackRecord,
 };
 use sonic_runtime::{
-    AtlasNeighbour, AtlasSnapshot, LibraryService, RuntimeError, SpectrogramView, TextureSearch,
-    TrackComparison, WaveformView,
+    AtlasNeighbour, AtlasSnapshot, DecompositionView, LibraryService, RuntimeError,
+    SpectrogramView, TextureSearch, TrackComparison, WaveformView,
 };
 use tauri::State;
 
@@ -107,6 +108,20 @@ pub async fn analysis_get_spectrogram(
 ) -> CommandResult<SpectrogramView> {
     let library = Arc::clone(&library);
     blocking(move || library.spectrogram(&track_id, columns, bands)).await
+}
+
+/// Harmonic, percussive and residual views of a track, computed now.
+#[tauri::command]
+pub async fn analysis_decompose(
+    library: State<'_, Library>,
+    track_id: String,
+    buckets: usize,
+    columns: usize,
+    bands: usize,
+) -> CommandResult<DecompositionView> {
+    let library = Arc::clone(&library);
+    let never = AtomicBool::new(false);
+    blocking(move || library.decompose(&track_id, buckets, columns, bands, &never)).await
 }
 
 /// The quick first pass of a track that has not been analyzed yet.

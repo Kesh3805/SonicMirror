@@ -166,9 +166,18 @@
 
 .sm-obs-lanes-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sm-space-6);
+  gap: var(--sm-space-3) var(--sm-space-6);
+}
+
+/* The key to the colours keeps the right edge of the lanes. */
+.sm-obs-lanes-head > :last-child {
+  margin-left: auto;
+}
+
+.sm-obs-derived {
+  max-width: 70ch;
 }
 
 .sm-provenance {

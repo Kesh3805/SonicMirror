@@ -14,6 +14,7 @@ import type {
   PlaybackControl,
   PlaybackState,
   SignalComparison,
+  DecompositionView,
   SpectrogramView,
   StoredAnalysis,
   TextureSearch,
@@ -79,6 +80,8 @@ export const ipc = {
     call<WaveformView>("analysis_get_waveform", { trackId, targetBuckets }),
   getSpectrogram: (trackId: string, columns: number, bands: number) =>
     call<SpectrogramView>("analysis_get_spectrogram", { trackId, columns, bands }),
+  decompose: (trackId: string, buckets: number, columns: number, bands: number) =>
+    call<DecompositionView>("analysis_decompose", { trackId, buckets, columns, bands }),
   getAtlas: () => call<AtlasSnapshot>("atlas_get_snapshot"),
   refreshAtlas: () => call<AtlasSnapshot>("atlas_refresh"),
   listCollections: () => call<CollectionSummary[]>("collections_list"),

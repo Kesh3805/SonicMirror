@@ -4,7 +4,7 @@ import { AddToCollection } from "../collections/AddToCollection";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { Skeleton } from "../../components/Skeleton";
-import { ipc } from "../../ipc/client";
+import { ipc, isNativeRuntime } from "../../ipc/client";
 import type { AudioFeature, TrackRecord } from "../../ipc/types";
 import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { THIN, formatChannels, formatCodec, formatSampleRate } from "../../lib/format";
@@ -12,13 +12,10 @@ import { FEATURE_CATALOG } from "./featureCatalog";
 import { Lenses, Preview, SimilarTexture } from "./Lenses";
 import { MeasurementGrid, display, reasonFor } from "./MeasurementGrid";
 import { ProvenanceChain } from "./ProvenanceChain";
-import { PlayableSpectrogram, PlayableWaveform } from "./PlayableLanes";
+import { SignalLanes } from "./SignalLanes";
 import { TrackDisc } from "./TrackDisc";
 import { spectrogramQuery } from "./queries";
-import { PitchKey } from "../../visualizations/disc/PitchKey";
 import "./observatory.css";
-
-const WAVEFORM_BUCKETS = 1600;
 
 /** Facts of the file; unknown ones are left out, not dashed. */
 function fileFacts(t: TrackRecord): string {
@@ -121,10 +118,10 @@ export function ObservatoryPage() {
     queryFn: () => ipc.getPreview(trackId),
     enabled: analysis.data === null,
   });
-  const waveform = useQuery({
-    queryKey: ["waveform", trackId, WAVEFORM_BUCKETS],
-    queryFn: () => ipc.getWaveform(trackId, WAVEFORM_BUCKETS),
-    enabled: analysis.data != null,
+  const info = useQuery({
+    queryKey: ["app-info"],
+    queryFn: ipc.appInfo,
+    enabled: isNativeRuntime(),
   });
   const spectrogram = useQuery({
     ...spectrogramQuery(trackId),
@@ -189,37 +186,7 @@ export function ObservatoryPage() {
 
       {analysis.data && (
         <>
-          <section className="sm-obs-lanes" aria-labelledby="signal-heading">
-            <div className="sm-obs-lanes-head">
-              <h2 id="signal-heading" className="sm-section-title">
-                Signal
-              </h2>
-              <PitchKey />
-            </div>
-            {waveform.data ? (
-              <PlayableWaveform
-                trackId={t.id}
-                view={waveform.data}
-                playable={unavailable === null}
-              />
-            ) : waveform.isError ? (
-              <ErrorNotice error={waveform.error} onRetry={() => void waveform.refetch()} />
-            ) : (
-              <Skeleton height={176} />
-            )}
-            {spectrogram.data ? (
-              <PlayableSpectrogram
-                trackId={t.id}
-                view={spectrogram.data}
-                playable={unavailable === null}
-                trackDurationMs={waveform.data?.durationMs ?? spectrogram.data.durationMs}
-              />
-            ) : spectrogram.isError ? (
-              <ErrorNotice error={spectrogram.error} onRetry={() => void spectrogram.refetch()} />
-            ) : (
-              <Skeleton height={232} />
-            )}
-          </section>
+          <SignalLanes key={t.id} trackId={t.id} playable={unavailable === null} />
 
           <section aria-label="Acoustic measurements">
             <MeasurementGrid features={analysis.data.features} />
@@ -235,7 +202,9 @@ export function ObservatoryPage() {
         </h2>
         <Lenses track={t} />
         <p className="sm-muted">{fileFacts(t)}</p>
-        {analysis.isSuccess && <ProvenanceChain analysis={analysis.data} />}
+        {analysis.isSuccess && (
+          <ProvenanceChain analysis={analysis.data} currentSchema={info.data?.featureSchema} />
+        )}
       </section>
     </div>
   );
