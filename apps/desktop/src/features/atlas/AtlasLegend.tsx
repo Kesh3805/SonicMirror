@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { AtlasAxis } from "../../ipc/types";
 import { formatCount } from "../../lib/format";
+import { PitchKey } from "../../visualizations/disc/PitchKey";
 import type { Descriptor, Domain } from "./colorBy";
 
 interface AtlasLegendProps {
@@ -23,13 +24,13 @@ const DIMENSION_LABELS: Record<string, string> = {
 const dimensionLabel = (name: string) =>
   DIMENSION_LABELS[name] ?? name.replace(/^mfcc(\d+)$/, "MFCC $1");
 
-/** "PC1 · 41 % · centroid +, rolloff +, MFCC 2 −" */
+/** "PC1, 41 % of variance: centroid +, rolloff +, MFCC 2 −" */
 export function axisSummary(name: string, axis: AtlasAxis): string {
   const pct = Math.round(axis.explained * 100);
   const loadings = axis.top
     .map(([dim, l]) => `${dimensionLabel(dim)} ${l >= 0 ? "+" : "−"}`)
     .join(", ");
-  return `${name} · ${pct} % of variance · ${loadings}`;
+  return `${name}, ${pct} % of variance: ${loadings}`;
 }
 
 /** Legend strip (PDS §9): colour scale with real endpoints, counts and the proximity caveat. */
@@ -43,33 +44,35 @@ export function AtlasLegend({ descriptor, domain, placed, axes }: AtlasLegendPro
       <div className="sm-atlas-legend-row">
         {descriptor.key === "uniform" || domain === null ? (
           <span className="sm-atlas-legend-item">
-            <span className="sm-atlas-swatch" data-kind="neutral" aria-hidden="true" />
-            <span className="sm-data">{formatCount(placed)}</span> tracks placed
-            {descriptor.key !== "uniform" && " · none measured for this descriptor"}
+            <PitchKey />
+            <span>
+              {formatCount(placed)} tracks placed
+              {descriptor.key !== "uniform" && ", none measured for this descriptor"}
+            </span>
           </span>
         ) : (
           <>
             <span className="sm-atlas-legend-item">
               <span className="sm-atlas-label">{descriptor.label}</span>
-              <span className="sm-data">{descriptor.format(domain.min)}</span>
+              <span>{descriptor.format(domain.min)}</span>
               <span className="sm-atlas-ramp" aria-hidden="true" />
-              <span className="sm-data">{descriptor.format(domain.max)}</span>
+              <span>{descriptor.format(domain.max)}</span>
               {domain.max === domain.min ? (
                 <span className="sm-atlas-note-inline">constant value</span>
               ) : (
                 mid !== null && (
                   <span className="sm-atlas-note-inline">
-                    mid <span className="sm-data">{descriptor.format(mid)}</span>
+                    mid <span>{descriptor.format(mid)}</span>
                   </span>
                 )
               )}
             </span>
             <span className="sm-atlas-legend-item">
-              <span className="sm-data">{formatCount(domain.known)}</span> measured
+              <span>{formatCount(domain.known)}</span> measured
               {domain.unknown > 0 && (
                 <>
                   <span className="sm-atlas-swatch" data-kind="unknown" aria-hidden="true" />
-                  <span className="sm-data">{formatCount(domain.unknown)}</span> unknown
+                  <span>{formatCount(domain.unknown)}</span> unknown
                 </>
               )}
             </span>
@@ -95,7 +98,7 @@ export function AtlasLegend({ descriptor, domain, placed, axes }: AtlasLegendPro
           </p>
           <ul className="sm-atlas-axes">
             {axes.map((a, i) => (
-              <li key={i} className="sm-data">
+              <li key={i}>
                 {axisSummary(`PC${i + 1}`, a)}
               </li>
             ))}

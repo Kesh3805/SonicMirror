@@ -44,7 +44,7 @@ export function AtlasFilters({ points, filter, onChange, onClose }: AtlasFilters
   // running under the playback strip.
   useLayoutEffect(() => {
     const panel = panelRef.current;
-    const page = panel?.closest("main");
+    const page = panel?.closest(".sm-page");
     if (!panel || !page) return;
     const fit = () => {
       const room = page.getBoundingClientRect().bottom - panel.getBoundingClientRect().top - 8;
@@ -113,10 +113,10 @@ export function AtlasFilters({ points, filter, onChange, onClose }: AtlasFilters
         return (
           <fieldset key={key} className="sm-atlas-filter-range">
             <legend>
-              {d.label} <span className="sm-data sm-atlas-unit">{RANGE_UNITS[key]}</span>
+              {d.label} <span className="sm-atlas-unit">{RANGE_UNITS[key]}</span>
             </legend>
             <input
-              className="sm-input sm-data"
+              className="sm-input"
               inputMode="decimal"
               aria-label={`${d.label} minimum, ${RANGE_UNITS[key]}`}
               aria-invalid={minBad || undefined}
@@ -126,7 +126,7 @@ export function AtlasFilters({ points, filter, onChange, onClose }: AtlasFilters
             />
             <span aria-hidden="true">–</span>
             <input
-              className="sm-input sm-data"
+              className="sm-input"
               inputMode="decimal"
               aria-label={`${d.label} maximum, ${RANGE_UNITS[key]}`}
               aria-invalid={maxBad || undefined}

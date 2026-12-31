@@ -5,6 +5,7 @@ import { NameDialog } from "../collections/NameDialog";
 import { useCreateCollection } from "../collections/mutations";
 import type { AtlasPoint } from "../../ipc/types";
 import { formatCount } from "../../lib/format";
+import { Disc } from "../../visualizations/disc/Disc";
 import { NO_ARTIST } from "../../lib/tags";
 import { type Descriptor, domainOf } from "./colorBy";
 
@@ -32,7 +33,7 @@ export function AtlasSelection({ points, descriptor: d, onFocus, onClose }: Atla
   return (
     <aside className="sm-atlas-inspector" aria-label={`${points.length} tracks selected`}>
       <div className="sm-atlas-inspector-head">
-        <p className="sm-kicker">Selection</p>
+        <p className="sm-muted">Selection</p>
         <button
           type="button"
           className="sm-button sm-button-quiet sm-atlas-close"
@@ -43,12 +44,12 @@ export function AtlasSelection({ points, descriptor: d, onFocus, onClose }: Atla
         </button>
       </div>
       <h2 className="sm-atlas-inspector-title">
-        <span className="sm-data">{formatCount(points.length)}</span> tracks
+        <span>{formatCount(points.length)}</span> tracks
       </h2>
       {d.key !== "uniform" && (
         <p className="sm-atlas-inspector-value">
           <span className="sm-atlas-label">{d.label}</span>{" "}
-          <span className="sm-data">
+          <span>
             {domain === null
               ? "not measured"
               : domain.min === domain.max
@@ -57,7 +58,7 @@ export function AtlasSelection({ points, descriptor: d, onFocus, onClose }: Atla
           </span>
           {domain && domain.unknown > 0 && (
             <span className="sm-atlas-note-inline">
-              <span className="sm-data">{formatCount(domain.unknown)}</span> unknown
+              <span>{formatCount(domain.unknown)}</span> unknown
             </span>
           )}
         </p>
@@ -65,6 +66,7 @@ export function AtlasSelection({ points, descriptor: d, onFocus, onClose }: Atla
       <ul className="sm-atlas-neighbour-list">
         {sorted.map((p) => (
           <li key={p.trackId} className="sm-atlas-neighbour">
+            <Disc trackId={p.trackId} analyzed />
             <button
               type="button"
               className="sm-atlas-neighbour-button"
