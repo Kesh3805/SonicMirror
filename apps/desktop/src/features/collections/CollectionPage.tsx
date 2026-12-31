@@ -8,7 +8,6 @@ import { SkeletonRows } from "../../components/Skeleton";
 import { TagValue } from "../../components/TagValue";
 import { ipc, isApplicationError } from "../../ipc/client";
 import type { CollectionSummary, TrackRecord } from "../../ipc/types";
-import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { formatCount, formatDuration } from "../../lib/format";
 import { AddTracksDialog } from "./AddTracksDialog";
 import { NameDialog } from "./NameDialog";
@@ -19,7 +18,7 @@ import {
   useRenameCollection,
 } from "./mutations";
 import { collectionKeys } from "./names";
-import { PlayButton } from "../playback/PlayButton";
+import { PlayableDisc } from "../playback/PlayableDisc";
 import "../library/library.css";
 import "./collections.css";
 
@@ -102,11 +101,13 @@ function Detail({
     <div className="sm-page">
       <header className="sm-page-head">
         <div className="sm-page-header">
-          <p className="sm-kicker">
-            <Link to="/library/collections">Collections</Link>
+          <p>
+            <Link to="/library/collections" className="sm-back">
+              All collections
+            </Link>
           </p>
           <h1 className="sm-page-title sm-collection-title">{collection.name}</h1>
-          <p className="sm-count-line sm-data">
+          <p className="sm-count-line">
             {formatCount(n)} {n === 1 ? "track" : "tracks"}
           </p>
         </div>
@@ -160,7 +161,7 @@ function Detail({
                   Artist
                 </th>
                 <th scope="col" className="sm-col-num">
-                  Dur
+                  Length
                 </th>
                 <th scope="col" className="sm-collection-remove">
                   <span className="sm-visually-hidden">Actions</span>
@@ -171,12 +172,7 @@ function Detail({
               {tracks.data.map((t) => (
                 <tr key={t.id}>
                   <td className="sm-col-play">
-                    <PlayButton
-                      trackId={t.id}
-                      title={t.title}
-                      variant="icon"
-                      unavailable={AVAILABILITY_LABEL[t.availability]}
-                    />
+                    <PlayableDisc track={t} />
                   </td>
                   <td>
                     <Link to={`/tracks/${t.id}`} className="sm-track-link">
@@ -186,7 +182,7 @@ function Detail({
                   <td className="sm-muted sm-collection-artist">
                     <TagValue value={t.artist} />
                   </td>
-                  <td className="sm-col-num sm-data">{formatDuration(t.durationMs)}</td>
+                  <td className="sm-col-num">{formatDuration(t.durationMs)}</td>
                   <td className="sm-collection-remove">
                     <button
                       type="button"

@@ -6,6 +6,7 @@ import { ErrorNotice } from "../../components/ErrorNotice";
 import { SkeletonRows } from "../../components/Skeleton";
 import { ipc } from "../../ipc/client";
 import { formatCount, formatDate } from "../../lib/format";
+import { DiscStrip } from "../library/DiscStrip";
 import { LibraryHeader } from "../library/LibraryHeader";
 import { NameDialog } from "./NameDialog";
 import { useCreateCollection } from "./mutations";
@@ -13,7 +14,15 @@ import { collectionKeys } from "./names";
 import "../library/library.css";
 import "./collections.css";
 
-/** Library › Collections (PDS §7): named collections in the Library table (brief A21). */
+function Members({ id }: { id: string }) {
+  const tracks = useQuery({
+    queryKey: collectionKeys.tracks(id),
+    queryFn: () => ipc.collectionTracks(id),
+  });
+  return tracks.data ? <DiscStrip tracks={tracks.data} /> : null;
+}
+
+/** Named collections, each with the discs of its tracks. */
 export function CollectionsView() {
   const collections = useQuery({ queryKey: collectionKeys.all, queryFn: ipc.listCollections });
   const [creating, setCreating] = useState(false);
@@ -52,6 +61,9 @@ export function CollectionsView() {
             <thead>
               <tr>
                 <th scope="col">Name</th>
+                <th scope="col" className="sm-group-discs">
+                  <span className="sm-visually-hidden">Its tracks as discs</span>
+                </th>
                 <th scope="col" className="sm-col-num">
                   Tracks
                 </th>
@@ -62,18 +74,21 @@ export function CollectionsView() {
             </thead>
             <tbody>
               {collections.data.map((c) => (
-                <tr key={c.id} className="sm-collection-row">
+                <tr key={c.id} className="sm-group-row">
                   <td>
                     <Link
                       to={`/library/collections/${c.id}`}
-                      className="sm-track-link sm-collection-link"
+                      className="sm-track-link sm-group-link"
                       title={c.name}
                     >
                       {c.name}
                     </Link>
                   </td>
-                  <td className="sm-col-num sm-data">{formatCount(c.trackCount)}</td>
-                  <td className="sm-collection-changed sm-data">{formatDate(c.updatedAtMs)}</td>
+                  <td className="sm-group-discs">
+                    <Members id={c.id} />
+                  </td>
+                  <td className="sm-col-num">{formatCount(c.trackCount)}</td>
+                  <td className="sm-collection-changed">{formatDate(c.updatedAtMs)}</td>
                 </tr>
               ))}
             </tbody>

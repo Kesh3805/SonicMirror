@@ -76,7 +76,7 @@ export function AddToCollection({ trackId, title }: { trackId: string; title: st
                 >
                   <span className="sm-collection-pick-text">
                     <span>{c.name}</span>
-                    <span className="sm-collection-note sm-data">
+                    <span className="sm-collection-note">
                       {formatCount(c.trackCount)} {c.trackCount === 1 ? "track" : "tracks"}
                     </span>
                   </span>
