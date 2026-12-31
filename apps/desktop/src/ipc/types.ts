@@ -343,6 +343,9 @@ export interface PairOptions {
   looping?: boolean;
 }
 
+/** `low` is below 150 Hz, `high` above 4 kHz. */
+export type Band = "full" | "low" | "mid" | "high";
+
 /** Native playback state; `revision` moves on every change but the position. */
 export interface PlaybackState {
   revision: number;
@@ -357,6 +360,8 @@ export interface PlaybackState {
   looping: boolean;
   /** Slider position, 0 to 1. */
   volume: number;
+  /** The frequency band that is heard. */
+  band: Band;
   underruns: number;
   error: ApplicationError | null;
 }
@@ -370,5 +375,6 @@ export type PlaybackControl =
   | { type: "setPassage"; passage: Passage | null }
   | { type: "setLooping"; looping: boolean }
   | { type: "setVolume"; volume: number }
+  | { type: "setBand"; band: Band }
   | { type: "switch" }
   | { type: "reveal" };

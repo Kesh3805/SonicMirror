@@ -100,6 +100,23 @@ describe("PlaybackStrip", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("keeps a badge up while one band is heard, and 0 returns to the full range", () => {
+    act(() => accept(loaded));
+    show(<PlaybackStrip />);
+    fireEvent.keyDown(document.body, { key: "0" });
+    expect(control).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole("combobox", { name: "Frequency band heard" }), {
+      target: { value: "low" },
+    });
+    expect(control).toHaveBeenLastCalledWith({ type: "setBand", band: "low" });
+
+    // The badge stays even when nothing is loaded: the next track is filtered too.
+    act(() => accept({ ...IDLE, revision: 9, band: "low" }));
+    expect(screen.getByRole("button", { name: /Hearing LOW only/ })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "0" });
+    expect(control).toHaveBeenLastCalledWith({ type: "setBand", band: "full" });
+  });
+
   it("names and clears a passage", () => {
     act(() =>
       accept({ ...loaded, passage: { startMs: 60_000, endMs: 62_500 }, looping: true }),

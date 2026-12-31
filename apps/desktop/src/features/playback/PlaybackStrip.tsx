@@ -1,7 +1,7 @@
 import { ArrowLeftRight, Pause, Play, Repeat, Square, Volume2, X } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router";
-import type { PlaybackState } from "../../ipc/types";
+import type { Band, PlaybackState } from "../../ipc/types";
 import { formatDuration } from "../../lib/format";
 import { NO_ARTIST } from "../../lib/tags";
 import { formatTimecode } from "../../visualizations/waveform/readout";
@@ -11,6 +11,10 @@ import "./playback.css";
 /** Elements that already do something with Space. */
 const USES_SPACE =
   "a, button, input, select, textarea, summary, dialog, [contenteditable], [role=dialog]";
+
+/** Elements where a digit is typed or picks a value. */
+const TAKES_TEXT =
+  "input:not([type=range], [type=checkbox], [type=radio]), select, textarea, [contenteditable]";
 
 /** What Space does from anywhere that does not need the key itself. */
 function useSpace(enabled: boolean, action: () => void) {
@@ -26,6 +30,66 @@ function useSpace(enabled: boolean, action: () => void) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [enabled, action]);
+}
+
+const BANDS: [Band, string][] = [
+  ["full", "Full range"],
+  ["low", "Low, below 150 Hz"],
+  ["mid", "Mid, 150 Hz–4 kHz"],
+  ["high", "High, above 4 kHz"],
+];
+
+const BAND_BADGE = { low: "LOW only", mid: "MID only", high: "HIGH only" } as const;
+
+/** `0` returns to the full range from anywhere but a text field. */
+function useFullRangeKey(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "0" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.target instanceof Element && e.target.closest(TAKES_TEXT)) return;
+      e.preventDefault();
+      player.setBand("full");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [enabled]);
+}
+
+/** Which part of the spectrum is heard. Never forgotten: a badge stays up. */
+function BandMonitor({ band }: { band: Band }) {
+  return (
+    <div className="sm-player-band">
+      {band === "full" ? (
+        <label>
+          <span className="sm-visually-hidden">Frequency band heard</span>
+          <select
+            className="sm-player-band-select"
+            title="Frequency band heard"
+            value={band}
+            onChange={(e) => player.setBand(e.target.value as Band)}
+          >
+            {BANDS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <button
+          type="button"
+          className="sm-player-band-badge sm-data"
+          aria-label={`Hearing ${BAND_BADGE[band]}. Return to the full range`}
+          title="Return to the full range (0)"
+          onClick={() => player.setBand("full")}
+        >
+          {BAND_BADGE[band]}
+          <X size={14} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
 }
 
 function Scrubber({ durationMs }: { durationMs: number | null }) {
@@ -77,6 +141,8 @@ export function PlaybackStrip() {
   // With a pair loaded, comparing is what the key is for.
   useSpace(loaded, pair ? player.switchSide : player.toggle);
 
+  useFullRangeKey(state.band !== "full");
+
   if (!loaded) {
     return (
       <footer className="sm-player" aria-label="Playback">
@@ -87,6 +153,7 @@ export function PlaybackStrip() {
         ) : (
           <p className="sm-player-empty">Nothing playing</p>
         )}
+        {state.band !== "full" && <BandMonitor band={state.band} />}
       </footer>
     );
   }
@@ -181,6 +248,7 @@ export function PlaybackStrip() {
             </button>
           </span>
         )}
+        <BandMonitor band={state.band} />
         <label className="sm-player-volume" title="Volume">
           <Volume2 size={16} aria-hidden="true" />
           <input
