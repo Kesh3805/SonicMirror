@@ -2,8 +2,8 @@
 //!
 //! ```text
 //! folders, files ─► scan thread ─► catalog ─► analysis workers ─► catalog
-//!                   headers, tags   (tracks,   hash, decode,       (results)
-//!                                   job queue)  measure
+//!                   headers, tags   (tracks,   1. quick pass       (results)
+//!                                   job queue) 2. hash, decode, measure
 //! ```
 //!
 //! The queue lives in the catalog, so work survives the process. Threads only
@@ -47,6 +47,13 @@ enum Request {
     Files(Vec<PathBuf>),
 }
 
+/// What a worker does next. Quick passes go first, so that everything found
+/// so far becomes searchable before anything is measured in depth.
+enum Work {
+    Scout(Job),
+    Analysis(Job, Arc<AtomicBool>),
+}
+
 /// Why a running job was told to stop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Stop {
@@ -79,6 +86,8 @@ struct Inner {
     state: Mutex<State>,
     wake: Condvar,
     scan_cancelled: AtomicBool,
+    /// Interrupts scouts, which are too short to be worth cancelling one by one.
+    stopping: AtomicBool,
 }
 
 /// Owns the scan thread and the analysis workers. Dropping it stops them;
@@ -135,6 +144,7 @@ impl Ingest {
                 state: Mutex::new(state),
                 wake: Condvar::new(),
                 scan_cancelled: AtomicBool::new(false),
+                stopping: AtomicBool::new(false),
             }),
             threads: Mutex::new(Vec::new()),
         };
@@ -242,6 +252,7 @@ impl Ingest {
             s.stop_running(Stop::Release);
         });
         self.inner.scan_cancelled.store(true, Ordering::Relaxed);
+        self.inner.stopping.store(true, Ordering::Relaxed);
         for t in std::mem::take(&mut *lock(&self.threads)) {
             // A thread that panicked has nothing left to stop.
             let _ = t.join();
@@ -395,7 +406,18 @@ impl Inner {
     }
 
     fn work_loop(&self) {
-        while let Some((job, cancelled)) = self.next_job() {
+        while let Some(work) = self.next_work() {
+            let (job, cancelled) = match work {
+                Work::Analysis(job, cancelled) => (job, cancelled),
+                Work::Scout(job) => {
+                    // A failure shows again, and is reported, in the analysis.
+                    let _ = catch_unwind(AssertUnwindSafe(|| {
+                        self.library.run_scout(&job, &self.stopping)
+                    }));
+                    self.change(|_| {});
+                    continue;
+                }
+            };
             let result = catch_unwind(AssertUnwindSafe(|| self.library.run_job(&job, &cancelled)));
             // Stays registered until the outcome is stored, so a pause or
             // cancellation meanwhile is not lost.
@@ -409,7 +431,7 @@ impl Inner {
         }
     }
 
-    fn next_job(&self) -> Option<(Job, Arc<AtomicBool>)> {
+    fn next_work(&self) -> Option<Work> {
         let mut state = lock(&self.state);
         loop {
             if state.shutdown {
@@ -419,7 +441,13 @@ impl Inner {
                 state = self.wait(state);
                 continue;
             }
-            let claim = self.library.catalog().claim_job();
+            let claim = {
+                let mut catalog = self.library.catalog();
+                if let Ok(Some(job)) = catalog.claim_scout() {
+                    return Some(Work::Scout(job));
+                }
+                catalog.claim_job()
+            };
             state = match claim {
                 Ok(Claim::Job(job)) => {
                     let cancelled = Arc::new(AtomicBool::new(false));
@@ -432,7 +460,7 @@ impl Inner {
                     );
                     state.dirty = true;
                     self.wake.notify_all();
-                    return Some((job, cancelled));
+                    return Some(Work::Analysis(job, cancelled));
                 }
                 Ok(Claim::Nothing(None)) => self.wait(state),
                 Ok(Claim::Nothing(Some(at))) => self.wait_for(state, until(at)),
