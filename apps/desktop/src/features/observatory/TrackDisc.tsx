@@ -9,7 +9,7 @@ import { cellToDb } from "../../visualizations/spectrogram/ramp";
 import { formatTimecode } from "../../visualizations/waveform/readout";
 import { PlayButton } from "../playback/PlayButton";
 import { trackLook } from "../playback/PlayableDisc";
-import { player, positionNow, usePlayback, usePosition } from "../playback/playback";
+import { heardNow, player, positionNow, usePlayback, usePosition } from "../playback/playback";
 
 /** Radius of the empty hub, as in the shader. */
 const HUB = 0.2;
@@ -77,12 +77,15 @@ export function TrackDisc({
     [track.id, durationMs],
   );
 
-  const heard = () => (loaded ? positionNow() : 0);
+  const heard = () => (loaded ? heardNow() : 0);
   /** The moment under a pointer, now that the disc has turned. */
   const timeAt = (angle: number) =>
     durationMs === null ? 0 : wrap(angle - 0.25 + heard() / durationMs) * durationMs;
   const seek = (ms: number) => {
-    if (loaded && durationMs !== null) player.seek(Math.max(0, Math.min(durationMs, ms)));
+    if (!loaded || durationMs === null) return;
+    // Seeking is on the timeline of the pair, when one is playing.
+    const shift = heardNow() - positionNow();
+    player.seek(Math.max(0, Math.min(durationMs, ms) - shift));
   };
 
   return (
@@ -108,7 +111,7 @@ export function TrackDisc({
           const by = step[e.key];
           if (by === undefined || !loaded) return;
           e.preventDefault();
-          seek(positionNow() + by);
+          seek(heard() + by);
         }}
         onPointerDown={(e) => {
           if (e.button !== 0 || !playable) return;

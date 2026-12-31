@@ -3,7 +3,7 @@ import { AVAILABILITY_LABEL } from "../../lib/availability";
 import { Disc } from "../../visualizations/disc/Disc";
 import type { Look } from "../../visualizations/disc/stage";
 import { PlayButton } from "./PlayButton";
-import { playbackNow, positionNow } from "./playback";
+import { playbackNow, heardNow } from "./playback";
 
 const PLAIN: Look = {};
 
@@ -11,7 +11,7 @@ const PLAIN: Look = {};
 export function trackLook(trackId: string): Look {
   const s = playbackNow();
   if (s.track?.id !== trackId) return PLAIN;
-  return { playedMs: positionNow(), live: s.status === "playing" };
+  return { playedMs: heardNow(), live: s.status === "playing" };
 }
 
 /** A track's disc with its play button in the middle. */

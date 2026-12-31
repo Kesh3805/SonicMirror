@@ -4,7 +4,7 @@ import { formatDuration } from "../../lib/format";
 import { Disc } from "../../visualizations/disc/Disc";
 import type { Look } from "../../visualizations/disc/stage";
 import { formatDistance } from "../atlas/neighbours";
-import { playbackNow, positionNow } from "../playback/playback";
+import { pairOffsetMs, playbackNow, positionNow } from "../playback/playback";
 
 const useTrack = (id: string | null) =>
   useQuery({
@@ -39,7 +39,7 @@ export function CompareDisc({
     return {
       half,
       axisMs,
-      playedMs: positionNow(),
+      playedMs: positionNow() + (half === 1 ? pairOffsetMs() : 0),
       live: s.status === "playing",
       alpha: (pair?.side === "a") === (half === -1) ? 1 : 0.35,
     };
