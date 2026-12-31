@@ -24,6 +24,10 @@ All notable changes to this project are documented here. The format follows
   holds, the level difference and the subtraction residual are drawn over time and frequency,
   with their coverage stated; two different performances are refused with a reason. A constant
   speed difference is corrected only when allowed. See ADR-019.
+- Band monitor: hear only what lies below 150 Hz, between 150 Hz and 4 kHz, or above 4 kHz. It
+  changes what you hear and nothing that is measured. A badge stays up until you return to the
+  full range, which `0` does and which leaves the sound untouched.
+- Playback no longer drops out when a track is started while every core is busy.
 - Quick first pass: every imported track is sampled in four short excerpts before any is
   analyzed in full, so a new library can be searched by texture early. The Observatory names
   the excerpts, keeps the values apart from full measurements, lists tracks with similar
