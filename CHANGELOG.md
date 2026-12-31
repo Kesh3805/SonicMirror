@@ -11,6 +11,12 @@ All notable changes to this project are documented here. The format follows
 - A new interface, Prism: black and white, with colour reserved for sound. Every track is drawn
   from its own spectrogram as a disc that is played, turned and compared directly. The library
   shows discs or a list and can be ordered by brightness and loudness.
+- Hearing measurements: loudness in sone, sharpness, roughness and loudness by pitch region, each
+  shown with the playback level it assumes. Also true peak, spectral contrast by octave, and the
+  harmonic, percussive and residual shares of the energy.
+- The Observatory can show the waveform and spectrogram of the harmonic, percussive or residual
+  part, labelled as derived estimates. See ADR-021. Tracks analyzed by an earlier build are
+  measured again when their folder is imported again. Catalog schema version 7.
 - Folder import: choose a folder and its audio files are listed and playable within moments,
   while analysis continues in the background. Progress can be paused, resumed or cancelled,
   survives closing the app, and picks up where it stopped after a crash. Unreadable files are
