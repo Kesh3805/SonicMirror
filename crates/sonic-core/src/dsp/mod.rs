@@ -12,6 +12,7 @@ pub mod level;
 pub mod loudness;
 pub mod mfcc;
 pub mod resample;
+pub mod rhythm;
 pub mod roughness;
 pub mod spectral;
 pub mod spectrogram;
