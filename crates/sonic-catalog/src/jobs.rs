@@ -70,6 +70,8 @@ pub enum Finished<'a> {
 #[serde(rename_all = "camelCase")]
 pub struct QueueCounts {
     pub queued: u64,
+    /// Queued tracks still waiting for their quick first pass.
+    pub unscouted: u64,
     pub running: u64,
     pub failed: u64,
     pub cancelled: u64,
@@ -88,6 +90,24 @@ pub(crate) fn enqueue(conn: &Connection, track_id: &str, now: i64) -> Result<()>
         params![track_id, now],
     )?;
     Ok(())
+}
+
+/// The work to do for a track, as it is catalogued now.
+pub(crate) fn job_of(conn: &Connection, track_id: &str) -> Result<Job> {
+    Ok(conn.query_row(
+        "SELECT path_display, content_revision, size_bytes, modified_at_ms
+         FROM tracks WHERE id = ?1",
+        [track_id],
+        |r| {
+            Ok(Job {
+                track_id: track_id.to_owned(),
+                path: PathBuf::from(r.get::<_, String>(0)?),
+                content_revision: r.get(1)?,
+                size_bytes: u64::try_from(r.get::<_, i64>(2)?).unwrap_or(0),
+                modified_at_ms: r.get(3)?,
+            })
+        },
+    )?)
 }
 
 impl Catalog {
@@ -161,20 +181,7 @@ impl Catalog {
                 updated_at_ms = ?2 WHERE track_id = ?1",
             params![id, now],
         )?;
-        let job = tx.query_row(
-            "SELECT path_display, content_revision, size_bytes, modified_at_ms
-             FROM tracks WHERE id = ?1",
-            [&id],
-            |r| {
-                Ok(Job {
-                    track_id: id.clone(),
-                    path: PathBuf::from(r.get::<_, String>(0)?),
-                    content_revision: r.get(1)?,
-                    size_bytes: u64::try_from(r.get::<_, i64>(2)?).unwrap_or(0),
-                    modified_at_ms: r.get(3)?,
-                })
-            },
-        )?;
+        let job = job_of(&tx, &id)?;
         tx.commit()?;
         Ok(Claim::Job(job))
     }
@@ -231,6 +238,10 @@ impl Catalog {
         )?;
         tx.execute(
             "DELETE FROM analysis_jobs WHERE track_id = ?1",
+            [&job.track_id],
+        )?;
+        tx.execute(
+            "DELETE FROM track_scouts WHERE track_id = ?1",
             [&job.track_id],
         )?;
         follow(&tx, &job.track_id, now)?;
@@ -309,15 +320,25 @@ impl Catalog {
     ///
     /// Fails on a database error.
     pub fn queue_counts(&self) -> Result<QueueCounts> {
-        let mut stmt = self
-            .conn
-            .prepare_cached("SELECT status, COUNT(*) FROM analysis_jobs GROUP BY status")?;
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT status, COUNT(*), SUM(scout_pending) FROM analysis_jobs GROUP BY status",
+        )?;
         let mut counts = QueueCounts::default();
-        for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
-            let (status, n) = row?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, i64>(2)?,
+            ))
+        })?;
+        for row in rows {
+            let (status, n, unscouted) = row?;
             let n = u64::try_from(n).unwrap_or(0);
             match status.as_str() {
-                "queued" => counts.queued = n,
+                "queued" => {
+                    counts.queued = n;
+                    counts.unscouted = u64::try_from(unscouted).unwrap_or(0);
+                }
                 "running" => counts.running = n,
                 "failed" => counts.failed = n,
                 _ => counts.cancelled = n,

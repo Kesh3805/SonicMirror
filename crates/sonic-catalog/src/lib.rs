@@ -8,6 +8,7 @@ mod collections;
 mod jobs;
 mod migrations;
 mod moves;
+mod scouts;
 mod sources;
 mod tracks;
 
@@ -22,6 +23,7 @@ pub use collections::{
     CollectionSummary, MAX_BATCH, MAX_NAME_CHARS, MembershipChange, validate_name,
 };
 pub use jobs::{Claim, FileFacts, Finished, Job, MAX_ATTEMPTS, Outcome, QueueCounts};
+pub use scouts::{StoredScout, TextureRow};
 pub use sources::{Registered, ScanPass, ScannedFile, Seen, Source};
 pub use tracks::TrackRecord;
 

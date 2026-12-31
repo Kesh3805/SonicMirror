@@ -255,6 +255,8 @@ mod tests {
             created_at_ms: 0,
             analysis_state: "ready".into(),
             analysis_error: None,
+            texture_coverage: "full".into(),
+            pulse_available: false,
         }
     }
 
