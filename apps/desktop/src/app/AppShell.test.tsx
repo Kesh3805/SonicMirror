@@ -20,16 +20,16 @@ describe("AppShell", () => {
     expect(labels).toEqual(["Overview", "Library", "Atlas", "Compare", "Settings"]);
   });
 
-  it("marks only the open library view as current", async () => {
+  it("marks the place in the dock and the open view in the tabs", async () => {
     renderAt("/library/albums");
     const nav = await screen.findByRole("navigation", { name: "Primary" });
-    const library = within(nav).getByRole("link", { name: "Library" });
-    expect(library).not.toHaveAttribute("aria-current");
-    expect(within(nav).getByRole("link", { name: "Albums" })).toHaveAttribute(
+    expect(within(nav).getByRole("link", { name: "Library" })).toHaveAttribute(
       "aria-current",
-      "page",
+      "true",
     );
-    expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+    expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
+    const tabs = screen.getByRole("navigation", { name: "Library views" });
+    expect(tabs.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
 
   it("renders an honest empty player with no dead controls", async () => {
@@ -44,7 +44,7 @@ describe("AppShell", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Tracks" })).toBeInTheDocument();
   });
 
-  it("offers every library view as a tab, for the rail that hides them", async () => {
+  it("offers every library view as a tab", async () => {
     renderAt("/library/collections");
     const tabs = await screen.findByRole("navigation", { name: "Library views" });
     const labels = within(tabs)
@@ -75,7 +75,7 @@ describe("AppShell", () => {
 
   it("omits the track count when the catalog is unavailable", async () => {
     renderAt("/overview");
-    expect(await screen.findByText("LOCAL · this device")).toBeInTheDocument();
+    expect(await screen.findByText("On this device")).toBeInTheDocument();
     expect(screen.queryByText(/\d+ tracks?$/)).not.toBeInTheDocument();
   });
 });

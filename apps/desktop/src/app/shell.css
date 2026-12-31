@@ -1,39 +1,36 @@
+/* One scrolling page over the stage, and a dock that floats above both. */
 .sm-shell {
-  display: grid;
-  grid-template-rows: var(--sm-topbar) minmax(0, 1fr) var(--sm-player);
   height: 100%;
-  min-height: 0;
-  background: var(--sm-paper);
 }
 
-/* Top bar: paper with a single quiet hairline. */
+.sm-scroll {
+  position: relative;
+  z-index: var(--sm-z-page);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden auto;
+  scroll-padding-bottom: var(--sm-dock-room);
+}
+
 .sm-topbar {
+  flex: none;
   display: flex;
   align-items: center;
-  min-width: 0;
-  border-bottom: var(--sm-line) solid var(--sm-rule-quiet);
+  gap: var(--sm-space-5);
+  height: var(--sm-topbar);
+  width: 100%;
+  max-width: var(--sm-content-max);
+  margin-inline: auto;
+  padding-inline: var(--sm-content-padding);
+  font-size: var(--sm-type-small);
 }
 
 .sm-brand {
   display: inline-flex;
   align-items: center;
   gap: var(--sm-space-2);
-  width: var(--sm-sidebar);
-  height: 100%;
-  padding-inline: var(--sm-space-4);
-  flex-shrink: 0;
-  color: var(--sm-ink);
-}
-
-.sm-brand-text {
-  font-family: var(--sm-font-display);
-  font-size: 20px;
-  line-height: 1;
-  letter-spacing: -0.01em;
-}
-
-.sm-mark {
-  flex-shrink: 0;
+  font-weight: var(--sm-weight-bold);
 }
 
 .sm-breadcrumb {
@@ -41,9 +38,6 @@
   align-items: center;
   gap: var(--sm-space-2);
   min-width: 0;
-  /* Starts on the same edge as the page content. */
-  padding-inline: var(--sm-content-padding);
-  font-size: var(--sm-type-small);
   color: var(--sm-muted);
   white-space: nowrap;
 }
@@ -53,163 +47,148 @@
   text-overflow: ellipsis;
 }
 
-.sm-breadcrumb [aria-current="page"] {
-  color: var(--sm-ink);
-}
-
 .sm-breadcrumb-sep {
   color: var(--sm-faint);
 }
 
-.sm-middle {
-  display: grid;
-  grid-template-columns: var(--sm-sidebar) minmax(0, 1fr);
-  min-height: 0;
-}
-
-/* Rail: on paper, separated from content by one hairline (Linear). */
-.sm-rail {
+.sm-local {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--sm-space-3) var(--sm-space-2);
-  border-right: var(--sm-line) solid var(--sm-rule-quiet);
-  overflow-y: auto;
-  min-height: 0;
-}
-
-.sm-rail-spacer {
-  flex: 1;
-}
-
-.sm-nav-link {
-  display: flex;
-  align-items: center;
-  gap: var(--sm-space-3);
-  height: var(--sm-nav-row);
-  padding-inline: var(--sm-space-2);
-  border-radius: var(--sm-radius-small);
+  gap: var(--sm-space-4);
+  margin-left: auto;
   color: var(--sm-muted);
-  font-size: var(--sm-type-small);
-  transition:
-    background-color var(--sm-duration-fast) var(--sm-ease),
-    color var(--sm-duration-fast) var(--sm-ease);
+  white-space: nowrap;
 }
 
-.sm-nav-link:hover {
-  background: var(--sm-hover);
-  color: var(--sm-ink);
-  text-decoration: none;
-}
-
-.sm-nav-link[aria-current="page"] {
-  background: var(--sm-selected);
-  color: var(--sm-ink);
-  box-shadow: inset var(--sm-mark) 0 0 var(--sm-accent);
-}
-
-/* Parent of the current view: ink text, no fill and no accent rule. */
-.sm-nav-ancestor {
-  color: var(--sm-ink);
-}
-
-.sm-nav-sub {
-  height: var(--sm-nav-child);
-  padding-left: calc(var(--sm-space-2) + 16px + var(--sm-space-3));
-}
-
-.sm-rail-foot {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--sm-space-3) var(--sm-space-2) var(--sm-space-1);
-}
-
-/* First Tab stop: hidden until it has keyboard focus. */
-.sm-skip {
-  position: fixed;
-  top: var(--sm-space-1);
-  left: var(--sm-space-1);
-  z-index: var(--sm-z-tooltip);
-  padding: var(--sm-space-2) var(--sm-space-3);
-  border: var(--sm-line) solid var(--sm-rule);
-  background: var(--sm-raised);
-  font-size: var(--sm-type-small);
-}
-
-.sm-skip:not(:focus) {
-  clip-path: inset(50%);
+.sm-main {
+  flex: 1 0 auto;
+  min-width: 0;
+  padding-bottom: var(--sm-dock-room);
 }
 
 .sm-main:focus {
   outline: none;
 }
 
-.sm-main {
-  /* Visually hidden text is placed absolutely; keep it inside the scroll area. */
+/* The dock: where you are, and what you hear. */
+.sm-dock {
+  position: fixed;
+  inset: auto var(--sm-dock-gap) var(--sm-dock-gap);
+  z-index: var(--sm-z-dock);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--sm-space-3);
+  pointer-events: none;
+}
+
+.sm-dock > * {
+  pointer-events: auto;
+}
+
+.sm-nav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--sm-dock);
+  padding: 6px;
+  border-radius: var(--sm-radius-round);
+  background: var(--sm-ink);
+}
+
+.sm-nav-link {
   position: relative;
-  overflow-y: auto;
-  min-height: 0;
-  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding-inline: var(--sm-space-4);
+  border-radius: var(--sm-radius-round);
+  color: var(--sm-paper);
+  font-size: var(--sm-type-small);
+  font-weight: var(--sm-weight-bold);
+  transition: background-color var(--sm-duration-fast);
 }
 
-@media (max-width: 1199px) {
-  .sm-brand {
-    width: var(--sm-sidebar-compact);
-    justify-content: center;
-    padding-inline: 0;
+.sm-nav-link:hover {
+  background: color-mix(in srgb, var(--sm-paper) 18%, transparent);
+  text-decoration: none;
+}
+
+.sm-nav-link[aria-current] {
+  background: var(--sm-paper);
+  color: var(--sm-ink);
+}
+
+/* Inside the ink pill the page's focus colour would be too dark. */
+.sm-nav-link:focus-visible {
+  outline-color: var(--sm-paper);
+  outline-offset: -5px;
+}
+
+.sm-nav-link[aria-current]:focus-visible {
+  outline-color: var(--sm-ink);
+}
+
+.sm-nav-icon {
+  display: none;
+}
+
+/* First Tab stop: hidden until it has keyboard focus. */
+.sm-skip {
+  position: fixed;
+  top: var(--sm-space-2);
+  left: var(--sm-space-2);
+  z-index: var(--sm-z-tooltip);
+  padding: var(--sm-space-2) var(--sm-space-4);
+  border-radius: var(--sm-radius-round);
+  background: var(--sm-ink);
+  color: var(--sm-paper);
+  font-weight: var(--sm-weight-bold);
+}
+
+.sm-skip:not(:focus) {
+  clip-path: inset(50%);
+}
+
+/* With a track loaded, a narrow dock keeps icons and gives the player room.
+   Each label becomes a tooltip, on hover or focus. */
+@media (max-width: 1239px) {
+  .sm-dock:has([data-loaded]) .sm-nav-link {
+    width: 44px;
+    padding: 0;
   }
 
-  .sm-nav-sub {
-    display: none;
+  .sm-dock:has([data-loaded]) .sm-nav-icon {
+    display: block;
   }
 
-  /* With the views hidden, the parent shows where you are. */
-  .sm-nav-ancestor {
-    background: var(--sm-selected);
-    box-shadow: inset var(--sm-mark) 0 0 var(--sm-accent);
-  }
-
-  .sm-brand-text,
-  .sm-rail-foot {
+  .sm-dock:has([data-loaded]) .sm-nav-label {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .sm-nav-link {
-    justify-content: center;
-    padding-inline: 0;
-  }
-}
-
-/* Compact rail: each icon's label becomes its tooltip, on hover or focus. It is
-   fixed so the scrolling rail does not clip it, and keeps its row's position. */
-@media (max-width: 1199px) {
-  .sm-nav-label {
-    position: fixed;
-    left: calc(var(--sm-sidebar-compact) + var(--sm-space-1));
-    z-index: var(--sm-z-tooltip);
-    padding: var(--sm-space-1) var(--sm-space-2);
-    border: var(--sm-line) solid var(--sm-rule);
-    border-radius: var(--sm-radius-small);
-    background: var(--sm-raised);
-    color: var(--sm-ink);
+    bottom: calc(100% + 12px);
+    padding: var(--sm-space-1) var(--sm-space-3);
+    border-radius: var(--sm-radius-round);
+    background: var(--sm-ink);
+    color: var(--sm-paper);
     font-size: var(--sm-type-label);
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
   }
 
-  .sm-nav-link:hover .sm-nav-label {
+  .sm-dock:has([data-loaded]) .sm-nav-link:is(:hover, :focus-visible) .sm-nav-label {
     opacity: 1;
-    transition: opacity var(--sm-duration-fast) var(--sm-ease) 400ms;
   }
+}
 
-  .sm-nav-link:focus-visible .sm-nav-label {
-    opacity: 1;
-  }
+/* On the Overview a disc runs behind the top bar. */
+.sm-scroll:has(.sm-lead) .sm-topbar {
+  position: relative;
+  z-index: var(--sm-z-page);
+}
+
+.sm-scroll:has(.sm-lead) .sm-topbar > :last-child {
+  padding: var(--sm-space-1) var(--sm-space-4);
+  border-radius: var(--sm-radius-round);
+  background: var(--sm-paper);
 }
