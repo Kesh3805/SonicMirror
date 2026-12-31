@@ -9,6 +9,7 @@ import {
   formatDecibels,
   formatDuration,
   formatFrequency,
+  formatNumber,
   formatRatio,
   formatSampleRate,
 } from "../../lib/format";
@@ -41,6 +42,8 @@ export function display(feature: AudioFeature, info: FeatureInfo): { value: stri
       return { value: formatChannels(v), unit: "" };
     case "bpm":
       return { value: formatBpm(v), unit: "BPM" };
+    case "cents":
+      return { value: `${v > 0 ? "+" : ""}${formatNumber(v, 0)}`, unit: "cents" };
     case "vector":
       return { value: UNKNOWN, unit: "" };
     case "sampleRate": {

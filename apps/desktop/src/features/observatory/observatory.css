@@ -172,7 +172,7 @@
 }
 
 /* The key to the colours keeps the right edge of the lanes. */
-.sm-obs-lanes-head > :last-child {
+.sm-obs-lanes-head > .sm-key {
   margin-left: auto;
 }
 

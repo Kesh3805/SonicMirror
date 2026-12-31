@@ -38,6 +38,7 @@ const DECIMALS: Record<FeatureInfo["format"], number> = {
   perceived: 2,
   seconds: 1,
   count: 0,
+  cents: 0,
   bpm: 0,
   sampleRate: 0,
   vector: 2,

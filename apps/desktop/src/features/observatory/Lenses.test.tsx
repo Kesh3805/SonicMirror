@@ -19,6 +19,7 @@ const track = (over: Partial<TrackRecord>) =>
     textureCoverage: "none",
     pulseAvailable: false,
     measured: false,
+    harmonyAvailable: false,
     ...over,
   }) as TrackRecord;
 

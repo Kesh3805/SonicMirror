@@ -44,6 +44,7 @@ const track = (id: string, title: string): TrackRecord => ({
   textureCoverage: "full",
   pulseAvailable: false,
   measured: true,
+  harmonyAvailable: false,
 });
 
 const summary = (over: Partial<CollectionSummary> = {}): CollectionSummary => ({

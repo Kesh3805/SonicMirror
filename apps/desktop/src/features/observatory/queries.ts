@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { ipc } from "../../ipc/client";
+import type { Passage } from "../../ipc/types";
 
 const COLUMNS = 1024;
 const BANDS = 128;
@@ -25,4 +26,25 @@ export const decompositionQuery = (trackId: string) =>
     queryKey: ["decomposition", trackId, WAVEFORM_BUCKETS, COLUMNS, BANDS],
     queryFn: () => ipc.decompose(trackId, WAVEFORM_BUCKETS, COLUMNS, BANDS),
     staleTime: Infinity,
+  });
+
+const LANE_COLUMNS = 800;
+const MAP_SIZE = 256;
+
+export const lanesQuery = (trackId: string) =>
+  queryOptions({
+    queryKey: ["lanes", trackId, LANE_COLUMNS],
+    queryFn: () => ipc.getLanes(trackId, LANE_COLUMNS),
+  });
+
+export const similarityMapQuery = (trackId: string) =>
+  queryOptions({
+    queryKey: ["similarity-map", trackId, MAP_SIZE],
+    queryFn: () => ipc.getSimilarityMap(trackId, MAP_SIZE),
+  });
+
+export const rhythmQuery = (trackId: string, passage: Passage | null, oneCycle: boolean) =>
+  queryOptions({
+    queryKey: ["rhythm", trackId, passage?.startMs, passage?.endMs, oneCycle],
+    queryFn: () => ipc.getRhythm(trackId, passage, oneCycle),
   });

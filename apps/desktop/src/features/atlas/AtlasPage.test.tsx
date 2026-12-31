@@ -297,6 +297,7 @@ describe("AtlasPage", () => {
       textureCoverage: "full",
       pulseAvailable: false,
       measured: true,
+      harmonyAvailable: false,
       updatedAtMs: 0,
     });
     renderPage();

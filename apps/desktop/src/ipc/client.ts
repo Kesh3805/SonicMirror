@@ -6,15 +6,18 @@ import type {
   AtlasNeighbour,
   AtlasSnapshot,
   CollectionSummary,
-  LibraryActivity,
+  DecompositionView,
+  LanesView,
   LevelMatch,
+  LibraryActivity,
   MembershipChange,
   PairOptions,
   Passage,
   PlaybackControl,
   PlaybackState,
+  RhythmView,
   SignalComparison,
-  DecompositionView,
+  SimilarityMapView,
   SpectrogramView,
   StoredAnalysis,
   TextureSearch,
@@ -82,6 +85,12 @@ export const ipc = {
     call<SpectrogramView>("analysis_get_spectrogram", { trackId, columns, bands }),
   decompose: (trackId: string, buckets: number, columns: number, bands: number) =>
     call<DecompositionView>("analysis_decompose", { trackId, buckets, columns, bands }),
+  getLanes: (trackId: string, columns: number) =>
+    call<LanesView>("analysis_get_lanes", { trackId, columns }),
+  getRhythm: (trackId: string, passage: Passage | null, oneCycle: boolean) =>
+    call<RhythmView>("analysis_get_rhythm", { trackId, passage, oneCycle }),
+  getSimilarityMap: (trackId: string, size: number) =>
+    call<SimilarityMapView>("analysis_get_similarity_map", { trackId, size }),
   getAtlas: () => call<AtlasSnapshot>("atlas_get_snapshot"),
   refreshAtlas: () => call<AtlasSnapshot>("atlas_refresh"),
   listCollections: () => call<CollectionSummary[]>("collections_list"),
