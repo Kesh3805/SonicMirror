@@ -13,6 +13,11 @@ All notable changes to this project are documented here. The format follows
   survives closing the app, and picks up where it stopped after a crash. Unreadable files are
   named, failed tracks say why and can be tried again, and importing the same folder again
   finds new, changed and deleted files. See ADR-007. Catalog schema version 4.
+- Quick first pass: every imported track is sampled in four short excerpts before any is
+  analyzed in full, so a new library can be searched by texture early. The Observatory names
+  the excerpts, keeps the values apart from full measurements, lists tracks with similar
+  texture, and shows what each track can answer yet: playback, texture, pulse and harmony.
+  See ADR-017. Catalog schema version 6.
 - Moved and renamed files are recognized by their content once analyzed, and keep their
   collections. Catalog schema version 5.
 - Albums and Artists views, grouped only from the tags in your files, with tracks in disc and
