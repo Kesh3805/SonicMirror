@@ -181,28 +181,34 @@ fn lanes_view(streams: &Streams, columns: usize) -> LanesView {
     }
 }
 
-/// Seconds from the start of a frame of the onsets to its centre.
+/// Seconds from the start of an onset frame to the sound that it reports. The
+/// window fades out at its far end, so the level rises most once a stroke is
+/// about one hop inside it.
 fn onset_lead() -> f64 {
     let config = SpectralConfig::default();
-    config.frame_size as f64 / 2.0 / f64::from(config.sample_rate)
+    (config.frame_size - config.hop_size) as f64 / f64::from(config.sample_rate)
 }
 
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn rhythm_view(streams: &Streams, passage: Option<Stretch>, one_cycle: bool) -> RhythmView {
     let onsets = streams.onsets();
     let rate = streams.onset_rate();
-    let index = |ms: f64| ((ms / 1000.0 - onset_lead()) * rate).round().max(0.0) as usize;
-    let part: &[Onsets] = passage.map_or(onsets.as_slice(), |p| {
-        let end = index(p.end_ms).min(onsets.len());
-        &onsets[index(p.start_ms).min(end)..end]
+    let start_ms = passage.map_or(0.0, |p| p.start_ms.max(0.0));
+    let frame = |ms: f64| ((ms / 1000.0 - onset_lead()) * rate).round();
+    let first = frame(start_ms);
+    // The moment the first frame reports, which is not quite `start_ms`.
+    let origin = first / rate + onset_lead();
+    let start = (first.max(0.0) as usize).min(onsets.len());
+    let end = passage.map_or(onsets.len(), |p| {
+        (frame(p.end_ms).max(0.0) as usize).clamp(start, onsets.len())
     });
-    let start_ms = passage.map_or(0.0, |p| p.start_ms);
+    // No frame reports the first moments of a file, so that time stays empty.
+    let mut part: Vec<Onsets> = vec![Onsets::default(); (-first).max(0.0) as usize];
+    part.extend_from_slice(&onsets[start..end]);
     let marked = passage
         .filter(|_| one_cycle)
         .map(|_| part.len() as f64 / rate);
-    let reading = rhythm::read(part, rate, marked);
-    // Without a passage the first frame is centred a little after the start.
-    let lead = if passage.is_some() { 0.0 } else { onset_lead() };
+    let reading = rhythm::read(&part, rate, marked);
     RhythmView {
         rhythm: match reading.rhythm {
             Rhythm::Cycle(c) => RhythmDescription::Cycle {
@@ -212,10 +218,7 @@ fn rhythm_view(streams: &Streams, passage: Option<Stretch>, one_cycle: bool) -> 
             },
             Rhythm::Pattern(_) => RhythmDescription::Pattern,
             Rhythm::Gesture { events, steps } => RhythmDescription::Gesture {
-                events_ms: events
-                    .iter()
-                    .map(|e| ms(start_ms / 1000.0 + e + lead))
-                    .collect(),
+                events_ms: events.iter().map(|e| ms(origin + e)).collect(),
                 waits: steps.iter().map(|s| s.wait).collect(),
             },
             Rhythm::TooFewEvents => RhythmDescription::TooFewEvents,
@@ -345,11 +348,49 @@ mod tests {
                 panic!("no cycle");
             };
             assert!((cycle_ms - 2000.0).abs() < 30.0 && marked, "{cycle_ms}");
+            // The beat stands at the start of a cycle marked on it, here and
+            // from the start of the file alike.
+            let RhythmDescription::Cycle { accents, .. } = of(12_000.0, 14_000.0, true) else {
+                panic!("no cycle");
+            };
+            let strongest = (0..48).max_by(|a, b| accents[1][*a].total_cmp(&accents[1][*b]));
+            let from_beat = strongest.unwrap() % 12;
+            assert!(from_beat.min(12 - from_beat) <= 1, "{:?}", accents[1]);
             // Beyond the end there is nothing, which is not an error.
             assert_eq!(
                 of(90_000.0, 95_000.0, true),
                 RhythmDescription::TooFewEvents
             );
+        });
+    }
+
+    #[test]
+    fn events_are_placed_where_they_are_heard() {
+        let at = [0.7, 1.1, 1.9, 2.2, 3.4, 3.9, 5.3, 5.8, 6.5, 8.1];
+        let mut signal = synth::silence(SR, 9.0);
+        for t in at {
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let start = (t * f64::from(SR)) as usize;
+            let noise = synth::white_noise(SR, 0.03, 0.5, 11);
+            signal[start..start + noise.len()].copy_from_slice(&noise);
+        }
+        analyzed("events", &signal, |service, id| {
+            let passage = Some(Stretch {
+                start_ms: 500.0,
+                end_ms: 9000.0,
+            });
+            for passage in [None, passage] {
+                let view = service.rhythm(id, passage, false).unwrap();
+                let RhythmDescription::Gesture { events_ms, .. } = view.rhythm else {
+                    panic!("{:?}", view.rhythm);
+                };
+                assert_eq!(events_ms.len(), at.len(), "{events_ms:?}");
+                for (found, t) in events_ms.iter().zip(at) {
+                    #[allow(clippy::cast_precision_loss)]
+                    let off = *found as f64 - t * 1000.0;
+                    assert!(off.abs() <= 12.0, "{off} ms at {t} s");
+                }
+            }
         });
     }
 
