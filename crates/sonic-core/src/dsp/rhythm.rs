@@ -113,7 +113,9 @@ pub fn read(onsets: &[Onsets], rate: f64, marked: Option<f64>) -> RhythmReading 
             true,
         ))));
     }
-    if best < MIN_RECURRENCE {
+    // A few events agree at some delay by chance alone, so they must agree more.
+    let needed = MIN_RECURRENCE.max(2.0 / (events.len() as f64).sqrt());
+    if best < needed {
         return reading(gesture(onsets, &events, rate));
     }
     let shortest = peaks.iter().find(|p| p.1 >= CYCLE_SHARE * best);
